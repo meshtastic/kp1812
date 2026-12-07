@@ -73,8 +73,10 @@ a single module: one small model, no BOM.
   `./kotlin run -m abitool -- dump "$PWD/build" api kp1812` on macOS, and commit
   both `api/kp1812.api` and `api/kp1812.klib.api`. Off a Mac the Toolchain skips
   the Apple targets, and `abitool` refuses to dump or check without them.
-- **Bytecode 21, API 21.** `settings.jvm.jdk.version` and `settings.jvm.release`
-  in `kp1812/module.yaml` move together.
+- **Bytecode 21, API 21.** `settings.jvm.release` in `kp1812/module.yaml` fixes
+  what consumers get. The build and tests run on JetBrains Runtime 25
+  (`settings.jvm.jdk`), because JDK 21's C2 crashes compiling
+  `smoothEarthHeights` under the JVM tests.
 
 ## Commands
 
