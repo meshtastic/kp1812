@@ -2,6 +2,10 @@ modules:
   - abitool
   - kp1812
   - plugins/detekt
+  - plugins/kover
+  - plugins/lint
 
 plugins:
   - ./plugins/detekt
+  - ./plugins/kover
+  - ./plugins/lint

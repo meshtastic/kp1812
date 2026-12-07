@@ -27,14 +27,13 @@ Apple targets build and test only on macOS, `mingwX64` tests on Windows, and
 ./kotlin build
 ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64          # Linux host
 ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64    # macOS host
-./kotlin check detekt -m kp1812
-scripts/license-header.sh                     # pass new files to stamp the header
+./kotlin check detekt lint -m kp1812          # detekt, ktlint, license headers
+./kotlin do format -m kp1812                  # fixes formatting and stamps headers
 ./kotlin run -m abitool -- check "$PWD/build" api kp1812      # macOS host
 ```
 
-CI also runs `ktlint-cli` 1.8.0 over `kp1812/src` and `kp1812/test`. After a
-public-API change, run `./kotlin run -m abitool -- dump "$PWD/build" api kp1812`
-on a macOS host: Apple targets build nowhere else, and `abitool` refuses to
+After a public-API change, run
+`./kotlin run -m abitool -- dump "$PWD/build" api kp1812` on a macOS host: Apple targets build nowhere else, and `abitool` refuses to
 dump without them. Commit both `api/kp1812.api` and `api/kp1812.klib.api`.
 
 ## Commits and PRs

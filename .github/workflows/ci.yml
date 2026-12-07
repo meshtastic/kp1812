@@ -42,23 +42,8 @@ jobs:
             exit 1
           fi
 
-      - name: License headers
-        run: scripts/license-header.sh
-
-      - name: Fetch ktlint CLI
-        env:
-          KTLINT_SHA256: 369ad2b789f95a011f807e1fcb690ccef80bd7cd014fd139e73ae82dcc0baeab
-        run: |
-          curl -fsSL -o "$RUNNER_TEMP/ktlint-cli-1.8.0-all.jar" \
-            https://repo1.maven.org/maven2/com/pinterest/ktlint/ktlint-cli/1.8.0/ktlint-cli-1.8.0-all.jar
-          echo "$KTLINT_SHA256  $RUNNER_TEMP/ktlint-cli-1.8.0-all.jar" | sha256sum -c -
-
-      # The generated fixtures are excluded: the generators emit them already formatted.
-      - name: ktlint and detekt
-        run: |
-          java -jar "$RUNNER_TEMP/ktlint-cli-1.8.0-all.jar" "kp1812/src/**/*.kt" "kp1812/test*/**/*.kt" \
-            '!kp1812/test/**/ReferenceFixtures.kt' '!kp1812/test/**/E2EFixtures.kt'
-          ./kotlin check detekt -m kp1812
+      - name: ktlint, license headers and detekt
+        run: ./kotlin check lint detekt -m kp1812
 
   # Cross-compiling a target is not testing it. Every target listed here EXECUTES the conformance suite against
   # the ITU reference fixtures on its own host. The Toolchain has no test runner for js or wasmWasi, and its tvOS
@@ -76,8 +61,13 @@ jobs:
       - name: Build every module
         run: ./kotlin build
 
-      - name: Tests (JVM, Wasm, linuxX64)
-        run: ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64
+      # Kover instruments JVM bytecode only: this is NOT multiplatform coverage, and the Codecov status is
+      # informational. --jvm-args reaches only the JVM tests.
+      - name: Tests (JVM with Kover, Wasm, linuxX64)
+        run: |
+          # shellcheck disable=SC1010 # `do` is the Toolchain's command for plugin commands
+          ./kotlin do koverAgent -m kp1812
+          ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64 --jvm-args="$(cat build/kover/kp1812.jvm-args)"
 
       # A JVM crash names the method being compiled only in its error file.
       - name: Upload JVM crash reports
@@ -88,31 +78,15 @@ jobs:
           path: "**/hs_err_pid*.log"
           if-no-files-found: ignore
 
-      # Kover instruments JVM bytecode only: this is NOT multiplatform coverage, and the Codecov status is
-      # informational. The agent is enabled only for this step, through yq on the runner's checkout; the committed
-      # kp1812/module.yaml carries no Kover line, so local `./kotlin test` runs without it.
       - name: Coverage report (Kover XML)
-        env:
-          KOVER_DIR: ${{ runner.temp }}/kover
         run: |
-          mkdir -p "$KOVER_DIR"
-          curl -fsSL -o "$KOVER_DIR/kover-jvm-agent-0.9.11.jar" \
-            https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kover-jvm-agent/0.9.11/kover-jvm-agent-0.9.11.jar
-          curl -fsSL -o "$KOVER_DIR/kover-cli-0.9.11.jar" \
-            https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kover-cli/0.9.11/kover-cli-0.9.11.jar
-          echo "f1f861d50ccffd207ad6b4472da038d27961a396c5674ba7f850c01a15287bc0  $KOVER_DIR/kover-jvm-agent-0.9.11.jar" | sha256sum -c -
-          echo "6889035c98fd91484f0d37e799d73a58322a64bdcba446a2cc3a6cdaf7ff6d56  $KOVER_DIR/kover-cli-0.9.11.jar" | sha256sum -c -
-          printf 'report.file=%s/kp1812.ic\n' "$KOVER_DIR" > "$KOVER_DIR/agent.args"
-          KOVER_DIR="$KOVER_DIR" yq -i '.settings.jvm.test.freeJvmArgs = ["-javaagent:" + strenv(KOVER_DIR) + "/kover-jvm-agent-0.9.11.jar=file:" + strenv(KOVER_DIR) + "/agent.args"]' kp1812/module.yaml
-          ./kotlin test -m kp1812 -p jvm
-          java -jar "$KOVER_DIR/kover-cli-0.9.11.jar" report "$KOVER_DIR/kp1812.ic" \
-            --classfiles build/artifacts/CompiledJvmArtifact/kp1812jvm/kotlin-output --src kp1812/src \
-            --xml "$KOVER_DIR/report.xml"
+          # shellcheck disable=SC1010 # `do` is the Toolchain's command for plugin commands
+          ./kotlin do koverReport -m kp1812
 
       - name: Upload coverage to Codecov
         uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
-          files: ${{ runner.temp }}/kover/report.xml
+          files: build/kover/kp1812.xml
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 

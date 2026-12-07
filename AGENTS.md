@@ -87,17 +87,19 @@ a single module: one small model, no BOM.
 ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64   # macOS host
 kotlin.bat test -m kp1812 -p mingwX64                     # Windows host
 scripts/apple-retag.sh test                               # macOS host, after ./kotlin build: Mac Catalyst, visionOS
-./kotlin check detekt -m kp1812                           # detekt
-scripts/license-header.sh                                 # license headers; pass files to stamp them
+./kotlin check detekt lint -m kp1812                      # detekt, ktlint and license headers
+./kotlin do format -m kp1812                              # ktlint --format, and stamps missing headers
 ./kotlin run -m abitool -- check "$PWD/build" api kp1812  # ABI check, macOS, after ./kotlin build
 scripts/apple-retag.sh xcframework build/Kp1812.xcframework  # macOS host, after ./kotlin build
 scripts/swift-package.sh <ZIP_URL>                        # SwiftPM zip and Package.swift
 scripts/changelog.sh notes X.Y.Z                          # what a release says
 ```
 
-`<ZIP_URL>` is the URL the zip will be served from. CI also runs `ktlint-cli`
-1.8.0 over `kp1812/src` and `kp1812/test` (see `ci.yml`); it reads
-`.editorconfig`.
+`<ZIP_URL>` is the URL the zip will be served from. The `lint` plugin
+(`plugins/lint`) runs ktlint, which reads `.editorconfig`, and checks the license
+header. JVM coverage: `./kotlin do koverAgent -m kp1812`, then
+`./kotlin test -m kp1812 -p jvm --jvm-args="$(cat build/kover/kp1812.jvm-args)"`,
+then `./kotlin do koverReport -m kp1812` writes `build/kover/kp1812.xml`.
 
 ## Publishing
 
@@ -114,8 +116,8 @@ changelog sections with `scripts/changelog.sh`, never by re-rendering the file.
   commit author, so don't add `Co-Authored-By` trailers.
 - Conventional Commits, imperative mood, and a body that says what and why.
 - Every source file carries the license header from
-  `config/license-header.txt`; `scripts/license-header.sh <file>` stamps it and
-  CI checks it.
+  `config/license-header.txt`; `./kotlin do format` stamps it and
+  `./kotlin check lint` checks it.
 - A change a consumer can notice gets a `CHANGELOG.md` entry under
   `## [Unreleased]`. Anything that moves an `api/*.api` dump always does, under
   `### Breaking` if the consumer has to change code rather than recompile.

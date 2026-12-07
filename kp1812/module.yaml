@@ -8,6 +8,13 @@ plugins:
     enabled: true
     configFile: detekt/detekt.yml
     buildUponDefaultConfig: true
+  kover:
+    enabled: true
+  # The generators emit the fixtures already formatted.
+  lint:
+    enabled: true
+    licenseHeader: ../config/license-header.txt
+    excludes: [ReferenceFixtures.kt, E2EFixtures.kt]
 
 settings:
   kotlin:
