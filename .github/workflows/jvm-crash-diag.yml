@@ -39,8 +39,9 @@ jobs:
             echo "RESULT $1 exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/$1.log") crash-lines"
             cp "$RUNNER_TEMP/module.yaml.orig" kp1812/module.yaml
           }
-          for i in 1 2 3 4; do run "jdk21-$i" ""; done
+          yq -i '.settings.jvm.jdk.distributions = ["jetbrains"]' kp1812/module.yaml
+          for i in 1 2 3 4; do run "jbr21-$i" ""; done
           yq -i '.settings.jvm.jdk.version = 25' kp1812/module.yaml
-          for i in 1 2 3 4; do run "jdk25-$i" ""; done
-          find ~/.cache/JetBrains -maxdepth 4 -type d -name 'jdk-25*' | head -1
+          for i in 1 2 3 4; do run "jbr25-$i" ""; done
+          find ~/.cache/JetBrains/Kotlin/extract.cache -maxdepth 2 -type d -iname '*jbr*' | head -3
           exit 0
