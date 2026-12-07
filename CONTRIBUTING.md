@@ -28,7 +28,7 @@ Apple targets build and test only on macOS, `mingwX64` tests on Windows, and
 ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64          # Linux host
 ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64    # macOS host
 ./kotlin check detekt lint -m kp1812          # detekt, ktlint, license headers
-./kotlin do format -m kp1812                  # fixes formatting and stamps headers
+./kotlin do lintFormat -m kp1812              # fixes formatting and stamps headers
 ./kotlin check abi -m kp1812                  # macOS host, after ./kotlin build
 ```
 

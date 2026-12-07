@@ -34,9 +34,12 @@ than against goldens this project generated for itself.
   also holds `swift-package.sh`, which packages the XCFramework for Swift
   Package Manager (SwiftPM), and `apple-retag.sh`, which relabels the iOS
   binaries as Mac Catalyst and visionOS for that XCFramework and for CI.
-- `plugins/` holds local Toolchain plugins: `abi` (API dumps on the Kotlin
-  `abi-tools`), `lint` (ktlint, license headers, Native-safe test names),
-  `kover`, `dokka`, and the vendored `detekt`.
+- `plugins/` holds Toolchain plugins vendored from
+  [meshtastic/toolchain-plugins](https://github.com/meshtastic/toolchain-plugins):
+  `abi`, `lint` (ktlint, license headers, Native-safe test names), `kover`,
+  `dokka` and `detekt`. Change them there, then re-run
+  `scripts/sync-toolchain-plugins.sh <ref> abi detekt dokka kover lint`; CI's
+  `--verify` fails on a local edit.
 
 The build is the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain)
 (`./kotlin`, not Gradle): `project.yaml` lists the modules and
@@ -89,8 +92,8 @@ a single module: one small model, no BOM.
 kotlin.bat test -m kp1812 -p mingwX64                     # Windows host
 scripts/apple-retag.sh test                               # macOS host, after ./kotlin build: Mac Catalyst, visionOS
 ./kotlin check detekt lint -m kp1812                      # detekt, ktlint, license headers, test names
-./kotlin do format -m kp1812                              # ktlint --format, and stamps missing headers
-./kotlin do dokka -m kp1812                               # HTML API docs in build/dokka/html
+./kotlin do lintFormat -m kp1812                          # ktlint --format, and stamps missing headers
+./kotlin do dokka -m kp1812                               # HTML API docs in build/dokka/kp1812
 ./kotlin check abi -m kp1812                              # ABI check, macOS, after ./kotlin build
 scripts/apple-retag.sh xcframework build/Kp1812.xcframework  # macOS host, after ./kotlin build
 scripts/swift-package.sh <ZIP_URL>                        # SwiftPM zip and Package.swift
@@ -118,7 +121,7 @@ changelog sections with `scripts/changelog.sh`, never by re-rendering the file.
   commit author, so don't add `Co-Authored-By` trailers.
 - Conventional Commits, imperative mood, and a body that says what and why.
 - Every source file carries the license header from
-  `config/license-header.txt`; `./kotlin do format` stamps it and
+  `config/license-header.txt`; `./kotlin do lintFormat` stamps it and
   `./kotlin check lint` checks it.
 - A change a consumer can notice gets a `CHANGELOG.md` entry under
   `## [Unreleased]`. Anything that moves an `api/*.api` dump always does, under
