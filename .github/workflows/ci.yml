@@ -129,8 +129,8 @@ jobs:
           restore-keys: |
             konan-${{ runner.os }}-
 
-      - name: apiCheck
-        run: ./gradlew apiCheck --stacktrace
+      - name: checkKotlinAbi
+        run: ./gradlew checkKotlinAbi --stacktrace
 
   coverage:
     name: Coverage (Kover -> Codecov)

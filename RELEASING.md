@@ -30,7 +30,7 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
    the version: Gradle reads it from the `vX.Y.Z` tag with `git describe`, and
    anywhere off a release tag it is the next patch as a `-SNAPSHOT`.
 3. If the public API changed, regenerate the dump **on macOS** (`./gradlew
-   apiDump`) and commit both `api/kp1812.api` and `api/kp1812.klib.api`.
+   updateKotlinAbi`) and commit both `api/kp1812.api` and `api/kp1812.klib.api`.
 4. Commit `chore(release): X.Y.Z` (signed off), open the PR and merge it.
 5. `gh workflow run release.yml --repo meshtastic/kp1812 -f version=X.Y.Z`. Add
    `-f dry_run=true` to run every gate and build everything without tagging,

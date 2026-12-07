@@ -60,8 +60,8 @@ The repo is a single module: one small model, no `build-logic`, and no BOM.
   not redistributable. `Atmosphere` takes ΔN and N₀ directly with global medians
   as defaults, and the exporters assert every validation profile supplies its
   own.
-- **`explicitApi()` and binary-compatibility-validator with the klib dump.** Run
-  `./gradlew apiDump` on macOS after any public-API change and commit both
+- **`explicitApi()` and KGP ABI validation with the klib dump.** Run
+  `./gradlew updateKotlinAbi` on macOS after any public-API change and commit both
   `api/kp1812.api` and `api/kp1812.klib.api`. A dump taken elsewhere silently
   omits the Apple targets.
 - **Bytecode 21, API 21.** `jvmToolchain(21)`, `-Xjdk-release=21`, and
@@ -71,7 +71,7 @@ The repo is a single module: one small model, no `build-logic`, and no BOM.
 
 ```shell
 ./gradlew spotlessApply                                  # format; stamps the license header
-./gradlew spotlessCheck detekt apiCheck                  # the quality gate
+./gradlew spotlessCheck detekt checkKotlinAbi          # the quality gate
 ./gradlew jvmTest jsNodeTest wasmJsNodeTest wasmWasiNodeTest linuxX64Test   # Linux host
 ./gradlew macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test        # macOS host
 ./gradlew mingwX64Test                                                       # Windows host
