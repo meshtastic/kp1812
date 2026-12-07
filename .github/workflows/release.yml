@@ -139,7 +139,7 @@ jobs:
         run: echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@142f86d6918afab2ab08bc0803caa88c45a57978 # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
         with:
           cache: false
 
