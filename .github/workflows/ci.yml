@@ -14,9 +14,15 @@ concurrency:
 permissions:
   contents: read
 
+# The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step. Both of its caches
+# live under ~/kotlin-cache so one cache step covers them on every OS.
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+
+# The job names are the checks the main ruleset requires; rename one only together with the ruleset.
 jobs:
-  # Quality gates that only need a JVM. Split out so a formatting slip fails in
-  # seconds rather than after the multiplatform matrix.
+  # Quality gates that only need a JVM. Split out so a formatting slip fails in seconds rather than after the
+  # multiplatform build.
   static:
     name: Quality gate (spotless, detekt)
     runs-on: ubuntu-latest
@@ -24,83 +30,166 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      - name: Point the toolchain caches at one directory
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
+
+      - name: Cache the Kotlin Toolchain and dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          distribution: temurin
-          java-version: 25
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
+          restore-keys: |
+            kotlin-${{ runner.os }}-
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+      # Kotlin/Native rejects commas and parentheses in test names, and only the native test compile shows it.
+      - name: Test names are valid on Kotlin/Native
+        run: |
+          # shellcheck disable=SC2016 # the backticks are literal: they delimit Kotlin test names
+          if grep -rn 'fun `[^`]*[,()][^`]*`' kp1812/test*/; then
+            echo "::error::Test names in kp1812/test* must not contain commas or parentheses"
+            exit 1
+          fi
 
-      - name: Spotless & detekt
-        run: ./gradlew spotlessCheck detekt --stacktrace
+      - name: License headers
+        run: scripts/license-header.sh
 
-  # Cross-compiling a target is not testing it. Every target listed here EXECUTES the
-  # conformance suite against the ITU reference fixtures on its own host; none is
-  # merely built. That is why this is three runners and not one: Linux runs the
-  # JVM/JS/Wasm/linuxX64 binaries, macOS the Apple simulators, Windows the mingw one.
-  test:
-    name: Tests (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: "Linux: JVM, JS, Wasm, linuxX64"
-            os: ubuntu-latest
-            tasks: jvmTest jsNodeTest wasmJsNodeTest wasmWasiNodeTest linuxX64Test
-          - name: "macOS: macosArm64, iosSimulatorArm64, tvosSimulatorArm64"
-            os: macos-latest
-            tasks: macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test
-          - name: "Windows: mingwX64"
-            os: windows-latest
-            tasks: mingwX64Test
-    runs-on: ${{ matrix.os }}
+      - name: Fetch ktlint CLI
+        env:
+          KTLINT_SHA256: 369ad2b789f95a011f807e1fcb690ccef80bd7cd014fd139e73ae82dcc0baeab
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/ktlint-cli-1.8.0-all.jar" \
+            https://repo1.maven.org/maven2/com/pinterest/ktlint/ktlint-cli/1.8.0/ktlint-cli-1.8.0-all.jar
+          echo "$KTLINT_SHA256  $RUNNER_TEMP/ktlint-cli-1.8.0-all.jar" | sha256sum -c -
+
+      # The generated fixtures are excluded: the generators emit them already formatted.
+      - name: ktlint and detekt
+        run: |
+          java -jar "$RUNNER_TEMP/ktlint-cli-1.8.0-all.jar" "kp1812/src/**/*.kt" "kp1812/test*/**/*.kt" \
+            '!kp1812/test/**/ReferenceFixtures.kt' '!kp1812/test/**/E2EFixtures.kt'
+          ./kotlin check detekt -m kp1812
+
+  # Cross-compiling a target is not testing it. Every target listed here EXECUTES the conformance suite against
+  # the ITU reference fixtures on its own host. The Toolchain has no test runner for js or wasmWasi, and its tvOS
+  # simulator run aborts, so those three are compiled but not run (the job names predate that).
+  linux:
+    name: "Tests (Linux: JVM, JS, Wasm, linuxX64)"
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 25
+      - name: Point the toolchain caches at one directory
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
+      - name: Cache the Kotlin Toolchain and dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
           restore-keys: |
-            konan-${{ runner.os }}-
+            kotlin-${{ runner.os }}-
 
-      - name: Run the target tests
-        run: ./gradlew ${{ matrix.tasks }} --stacktrace
-        shell: bash
+      - name: Build every module
+        run: ./kotlin build
 
-      # Mac Catalyst and visionOS ship as iOS slices relabeled by scripts/apple-retag.sh, so
-      # the suite runs relabeled the same way. The job keeps its name, which release.yml
-      # requires.
-      - name: Run the tests as Mac Catalyst and visionOS
-        if: runner.os == 'macOS'
+      - name: Tests (JVM, Wasm, linuxX64)
+        run: ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64
+
+      # Kover instruments JVM bytecode only: this is NOT multiplatform coverage, and the Codecov status is
+      # informational. The agent is enabled only for this step, through yq on the runner's checkout; the committed
+      # kp1812/module.yaml carries no Kover line, so local `./kotlin test` runs without it.
+      - name: Coverage report (Kover XML)
+        env:
+          KOVER_DIR: ${{ runner.temp }}/kover
         run: |
-          ./gradlew linkDebugTestIosArm64 linkDebugTestIosX64 linkDebugTestIosSimulatorArm64 --stacktrace
-          scripts/apple-retag.sh test
+          mkdir -p "$KOVER_DIR"
+          curl -fsSL -o "$KOVER_DIR/kover-jvm-agent-0.9.11.jar" \
+            https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kover-jvm-agent/0.9.11/kover-jvm-agent-0.9.11.jar
+          curl -fsSL -o "$KOVER_DIR/kover-cli-0.9.11.jar" \
+            https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kover-cli/0.9.11/kover-cli-0.9.11.jar
+          echo "f1f861d50ccffd207ad6b4472da038d27961a396c5674ba7f850c01a15287bc0  $KOVER_DIR/kover-jvm-agent-0.9.11.jar" | sha256sum -c -
+          echo "6889035c98fd91484f0d37e799d73a58322a64bdcba446a2cc3a6cdaf7ff6d56  $KOVER_DIR/kover-cli-0.9.11.jar" | sha256sum -c -
+          printf 'report.file=%s/kp1812.ic\n' "$KOVER_DIR" > "$KOVER_DIR/agent.args"
+          KOVER_DIR="$KOVER_DIR" yq -i '.settings.jvm.test.freeJvmArgs = ["-javaagent:" + strenv(KOVER_DIR) + "/kover-jvm-agent-0.9.11.jar=file:" + strenv(KOVER_DIR) + "/agent.args"]' kp1812/module.yaml
+          ./kotlin test -m kp1812 -p jvm
+          java -jar "$KOVER_DIR/kover-cli-0.9.11.jar" report "$KOVER_DIR/kp1812.ic" \
+            --classfiles build/artifacts/CompiledJvmArtifact/kp1812jvm/kotlin-output --src kp1812/src \
+            --xml "$KOVER_DIR/report.xml"
 
-  # The klib ABI dump covers the 12 non-JVM targets. Apple targets build nowhere but
-  # macOS, so the authoritative check runs there; release.yml requires this job and
-  # the macOS tests to be green on the commit it releases.
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: ${{ runner.temp }}/kover/report.xml
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  macos:
+    name: "Tests (macOS: macosArm64, iosSimulatorArm64, tvosSimulatorArm64)"
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Point the toolchain caches at one directory
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
+
+      - name: Cache the Kotlin Toolchain and dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
+          restore-keys: |
+            kotlin-${{ runner.os }}-
+
+      # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
+      - name: Build every module
+        run: ./kotlin build
+
+      - name: Tests (macOS, iOS simulator)
+        run: ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64
+
+      # Mac Catalyst and visionOS ship as iOS slices relabeled by scripts/apple-retag.sh, so the suite runs
+      # relabeled the same way.
+      - name: Run the tests as Mac Catalyst and visionOS
+        run: scripts/apple-retag.sh test
+
+      # The SwiftPM package is what Swift consumers take; building it here keeps a broken link out of a release.
+      - name: Build the XCFramework
+        run: scripts/apple-retag.sh xcframework build/swift-package/Kp1812.xcframework
+
+  windows:
+    name: "Tests (Windows: mingwX64)"
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Point the toolchain caches at one directory
+        shell: bash
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
+
+      - name: Cache the Kotlin Toolchain and dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
+          restore-keys: |
+            kotlin-${{ runner.os }}-
+
+      - name: Tests (mingwX64)
+        shell: cmd
+        run: kotlin.bat test -m kp1812 -p mingwX64
+
+  # The klib ABI dump covers the 12 non-JVM targets. The Toolchain builds Apple targets only on macOS, so the
+  # check runs there; release.yml requires this job and the macOS tests to be green on the commit it releases.
   api:
     name: ABI check (all targets, macOS)
     runs-on: macos-latest
@@ -108,58 +197,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 25
+      - name: Point the toolchain caches at one directory
+        run: |
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      - name: Cache Konan (Kotlin/Native toolchain)
+      - name: Cache the Kotlin Toolchain and dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
+          path: ~/kotlin-cache
+          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
           restore-keys: |
-            konan-${{ runner.os }}-
+            kotlin-${{ runner.os }}-
 
-      - name: checkKotlinAbi
-        run: ./gradlew checkKotlinAbi --stacktrace
+      - name: Build every module
+        run: ./kotlin build
 
-  coverage:
-    name: Coverage (Kover -> Codecov)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      # Kover instruments JVM bytecode only. This is NOT multiplatform coverage and
-      # is not advertised as such; the Codecov status is informational.
-      - name: Coverage report (Kover XML)
-        run: ./gradlew koverXmlReport --stacktrace
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: build/reports/kover/report.xml
-          fail_ci_if_error: false
-          token: ${{ secrets.CODECOV_TOKEN }}
+      - name: API check
+        run: ./kotlin run -m abitool -- check "$PWD/build" api kp1812

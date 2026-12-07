@@ -1,6 +1,6 @@
 # Fixture pipeline
 
-The conformance suite in `commonTest` runs against two generated files,
+The conformance suite in `kp1812/test` runs against two generated files,
 `ReferenceFixtures.kt` and `E2EFixtures.kt`. They're captured from the reference
 implementation approved by International Telecommunication Union (ITU) Working
 Party 3K, [`eeveetza/Py1812`](https://github.com/eeveetza/Py1812), at the one
@@ -14,8 +14,8 @@ git -C scripts/Py1812 checkout "$(python3 -c 'import sys; sys.path.insert(0, "sc
 cd scripts
 python3 export_p1812.py       # per-function calls  -> p1812_fixtures.json  (needs numpy)
 python3 export_e2e.py         # whole-model cases   -> p1812_e2e.json       (needs numpy)
-python3 gen_fixtures.py       # -> ../src/commonTest/.../ReferenceFixtures.kt
-python3 gen_e2e_fixtures.py   # -> ../src/commonTest/.../E2EFixtures.kt
+python3 gen_fixtures.py       # -> ../kp1812/test/.../ReferenceFixtures.kt
+python3 gen_e2e_fixtures.py   # -> ../kp1812/test/.../E2EFixtures.kt
 ```
 
 The checkout and the JSON are gitignored. `PY1812=/elsewhere` points the
@@ -32,7 +32,7 @@ never a drift.
 
 The two `gen_*` scripts are pure Python and deterministic from the JSON, so the
 Kotlin output is the thing to diff when the reference moves. Both emit the
-formatted form `spotlessApply` would produce, so a regeneration is a clean tree.
+formatted form ktlint accepts, so a regeneration is a clean tree.
 
 ## The capture is platform-sensitive in the last digits
 
