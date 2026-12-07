@@ -29,12 +29,12 @@ Apple targets build and test only on macOS, `mingwX64` tests on Windows, and
 ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64    # macOS host
 ./kotlin check detekt lint -m kp1812          # detekt, ktlint, license headers
 ./kotlin do format -m kp1812                  # fixes formatting and stamps headers
-./kotlin run -m abitool -- check "$PWD/build" api kp1812      # macOS host
+./kotlin check abi -m kp1812                  # macOS host, after ./kotlin build
 ```
 
 After a public-API change, run
-`./kotlin run -m abitool -- dump "$PWD/build" api kp1812` on a macOS host: Apple targets build nowhere else, and `abitool` refuses to
-dump without them. Commit both `api/kp1812.api` and `api/kp1812.klib.api`.
+`./kotlin do updateAbi -m kp1812` on a macOS host: Apple targets build nowhere else, and the abi plugin
+refuses to dump without them. Commit both `api/kp1812.api` and `api/kp1812.klib.api`.
 
 ## Commits and PRs
 

@@ -34,8 +34,9 @@ than against goldens this project generated for itself.
   also holds `swift-package.sh`, which packages the XCFramework for Swift
   Package Manager (SwiftPM), and `apple-retag.sh`, which relabels the iOS
   binaries as Mac Catalyst and visionOS for that XCFramework and for CI.
-- `abitool/` is the ABI check, a `jvm/app` on the Kotlin `abi-tools`, and
-  `plugins/detekt/` the vendored detekt plugin.
+- `plugins/` holds local Toolchain plugins: `abi` (API dumps on the Kotlin
+  `abi-tools`), `lint` (ktlint, license headers, Native-safe test names),
+  `kover`, `dokka`, and the vendored `detekt`.
 
 The build is the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain)
 (`./kotlin`, not Gradle): `project.yaml` lists the modules and
@@ -70,9 +71,9 @@ a single module: one small model, no BOM.
   own.
 - **`explicitApi: strict` and an ABI check with the klib dump.** After any
   public-API change, run `./kotlin build` and then
-  `./kotlin run -m abitool -- dump "$PWD/build" api kp1812` on macOS, and commit
-  both `api/kp1812.api` and `api/kp1812.klib.api`. Off a Mac the Toolchain skips
-  the Apple targets, and `abitool` refuses to dump or check without them.
+  `./kotlin do updateAbi -m kp1812` on macOS, and commit both `api/kp1812.api`
+  and `api/kp1812.klib.api`. Off a Mac the Toolchain skips the Apple targets, and
+  the abi plugin refuses to dump or check without them.
 - **Bytecode 21, API 21.** `settings.jvm.release` in `kp1812/module.yaml` fixes
   what consumers get. The build and tests run on JetBrains Runtime 25
   (`settings.jvm.jdk`), because JDK 21's C2 vectorizer crashes compiling
@@ -87,10 +88,10 @@ a single module: one small model, no BOM.
 ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64   # macOS host
 kotlin.bat test -m kp1812 -p mingwX64                     # Windows host
 scripts/apple-retag.sh test                               # macOS host, after ./kotlin build: Mac Catalyst, visionOS
-./kotlin check detekt lint -m kp1812                      # detekt, ktlint and license headers
+./kotlin check detekt lint -m kp1812                      # detekt, ktlint, license headers, test names
 ./kotlin do format -m kp1812                              # ktlint --format, and stamps missing headers
 ./kotlin do dokka -m kp1812                               # HTML API docs in build/dokka/html
-./kotlin run -m abitool -- check "$PWD/build" api kp1812  # ABI check, macOS, after ./kotlin build
+./kotlin check abi -m kp1812                              # ABI check, macOS, after ./kotlin build
 scripts/apple-retag.sh xcframework build/Kp1812.xcframework  # macOS host, after ./kotlin build
 scripts/swift-package.sh <ZIP_URL>                        # SwiftPM zip and Package.swift
 scripts/changelog.sh notes X.Y.Z                          # what a release says

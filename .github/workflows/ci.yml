@@ -35,15 +35,7 @@ jobs:
         with:
           konan: false # JVM only
 
-      # Kotlin/Native rejects commas and parentheses in test names, and only the native test compile shows it.
-      - name: Test names are valid on Kotlin/Native
-        run: |
-          # shellcheck disable=SC2016 # the backticks are literal: they delimit Kotlin test names
-          if grep -rn 'fun `[^`]*[,()][^`]*`' kp1812/test*/; then
-            echo "::error::Test names in kp1812/test* must not contain commas or parentheses"
-            exit 1
-          fi
-
+      # lint also refuses test names Kotlin/Native rejects (commas, parentheses).
       - name: ktlint, license headers and detekt
         run: ./kotlin check lint detekt -m kp1812
 
@@ -148,4 +140,4 @@ jobs:
         run: ./kotlin build
 
       - name: API check
-        run: ./kotlin run -m abitool -- check "$PWD/build" api kp1812
+        run: ./kotlin check abi -m kp1812

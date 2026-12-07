@@ -32,7 +32,7 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
    `vX.Y.Z` tag with `git describe`; anywhere off a release tag it is the next
    patch as a `-SNAPSHOT`.
 3. If the public API changed, regenerate the dump **on macOS** (`./kotlin build`,
-   then `./kotlin run -m abitool -- dump "$PWD/build" api kp1812`) and commit
+   then `./kotlin do updateAbi -m kp1812`) and commit
    both `api/kp1812.api` and `api/kp1812.klib.api`.
 4. Commit `chore(release): X.Y.Z` (signed off), open the PR and merge it.
 5. `gh workflow run release.yml --repo meshtastic/kp1812 -f version=X.Y.Z`. Add

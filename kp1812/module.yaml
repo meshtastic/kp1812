@@ -4,6 +4,8 @@ product:
   platforms: [jvm, js, wasmJs, wasmWasi, iosArm64, iosSimulatorArm64, iosX64, macosArm64, tvosArm64, tvosSimulatorArm64, linuxX64, linuxArm64, mingwX64]
 
 plugins:
+  abi:
+    enabled: true
   detekt:
     enabled: true
     configFile: detekt/detekt.yml

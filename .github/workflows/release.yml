@@ -149,7 +149,7 @@ jobs:
       - name: Test (JVM, Wasm, macOS) and API check
         run: |
           ./kotlin test -m kp1812 -p jvm -p wasmJs -p macosArm64
-          ./kotlin run -m abitool -- check "$PWD/build" api kp1812
+          ./kotlin check abi -m kp1812
 
       # The Toolchain never signs a Maven Local publication; signing happens on the Central upload.
       - name: Stage artifacts locally
