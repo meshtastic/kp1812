@@ -39,12 +39,16 @@ jobs:
             echo "RESULT $1 exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/$1.log") crash-lines"
             cp "$RUNNER_TEMP/module.yaml.orig" kp1812/module.yaml
           }
-          run toolchain ""
-          run toolchain-again ""
-          run toolchain-avx2 "-XX:UseAVX=2"
-          run toolchain-c1only "-XX:TieredStopAtLevel=1"
+          /usr/lib/jvm/temurin-21-jdk-amd64/bin/java -version 2>&1 | head -1
+          for i in 1 2 3; do run "toolchain-$i" ""; done
+          tc_jdk=$(find ~/.cache/JetBrains -maxdepth 4 -type d -name 'jdk-21*' | head -1)
+          "$tc_jdk/bin/java" -version 2>&1 | head -1
           git worktree add -q "$RUNNER_TEMP/gradle" ec58bed
-          ( cd "$RUNNER_TEMP/gradle" && ./gradlew -q jvmTest --rerun-tasks > "$RUNNER_TEMP/gradle.log" 2>&1; echo "RESULT gradle exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/gradle.log") crash-lines" )
-          ( cd "$RUNNER_TEMP/gradle" && ./gradlew -q javaToolchains | grep -E 'Language Version|Vendor|Location|Detected by' )
-          find ~/.cache/JetBrains -maxdepth 4 -type d -name 'jdk-21*' | head -2
+          g() { # name, JDK home for the test toolchain
+            ( cd "$RUNNER_TEMP/gradle" && ./gradlew -q jvmTest --rerun-tasks -Porg.gradle.java.installations.auto-detect=false \
+                -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.paths="$2" > "$RUNNER_TEMP/$1.log" 2>&1
+              echo "RESULT $1 exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/$1.log") crash-lines" )
+          }
+          for i in 1 2 3; do g "gradle-tcjdk-$i" "$tc_jdk"; done
+          for i in 1 2 3; do g "gradle-imagejdk-$i" /usr/lib/jvm/temurin-21-jdk-amd64; done
           exit 0
