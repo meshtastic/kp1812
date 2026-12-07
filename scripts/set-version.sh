@@ -9,6 +9,7 @@
 # patch as a -SNAPSHOT, and 0.0.0-SNAPSHOT with no tag. --exclude keeps a v0.3.0-rc1 from reading as a
 # release. The committed value stays 0.0.0-SNAPSHOT; do not commit the edit.
 set -euo pipefail
+command -v yq >/dev/null || { echo "$0 needs mikefarah/yq v4: https://github.com/mikefarah/yq" >&2; exit 1; }
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 if [ $# -gt 1 ]; then

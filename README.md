@@ -33,8 +33,9 @@ captured from [`eeveetza/Py1812`](https://github.com/eeveetza/Py1812) at
 `6c9061dd` (P.1812-8) over its 19 validation profiles. Another 63 cases run the
 whole model from 30 MHz to 6 GHz, and the worst deviation in basic transmission
 loss is 3.3e-9 dB. The fixtures are compiled into the common test sources,
-so the suite runs on every target CI can execute (all but js, wasmWasi and the
-tvOS simulator), and `scripts/` regenerates them from the pinned reference.
+and CI runs the suite on `jvm`, `wasmJs`, `linuxX64`, `macosArm64`,
+`iosSimulatorArm64` and `mingwX64`, plus the relabeled Mac Catalyst and visionOS
+binaries below. `scripts/` regenerates the fixtures from the pinned reference.
 
 The model uses only `kotlin.math`: no `expect`/`actual`, no cinterop, and no
 runtime dependencies.

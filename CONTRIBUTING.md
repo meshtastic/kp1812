@@ -10,8 +10,9 @@ plausible-looking wrong answer.
 
 Cross-compiling a target isn't testing it. A passing JVM test run says nothing
 about Kotlin/Native or Wasm. The Kotlin Toolchain has no test runner for js or
-wasmWasi and its tvOS simulator run aborts, so CI runs the suites on the other
-targets.
+wasmWasi and its tvOS simulator run aborts, so CI runs the suites on `jvm`,
+`wasmJs`, `linuxX64`, `macosArm64`, `iosSimulatorArm64` and `mingwX64`, plus the
+relabeled Catalyst and visionOS binaries.
 
 ## Environment
 
@@ -19,7 +20,8 @@ The build is the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchai
 the `./kotlin` wrapper (`kotlin.bat` on Windows) provisions the Toolchain and
 its own JDK, so no JDK needs installing. Kotlin/Native targets need their host:
 Apple targets build and test only on macOS, `mingwX64` tests on Windows, and
-`linuxX64` tests on Linux.
+`linuxX64` tests on Linux. Packaging the XCFramework and setting the version
+need [mikefarah/yq](https://github.com/mikefarah/yq) v4.
 
 ## Before opening a PR
 

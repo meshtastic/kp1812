@@ -65,9 +65,10 @@ a single module: one small model, no BOM.
 - **The conformance suite runs on every target the Toolchain can run.**
   Fixtures are embedded as Kotlin strings because Kotlin/Native and Wasm have
   no filesystem in common test code. Cross-compiling a target isn't testing it,
-  so CI executes the suite on Linux, macOS, and Windows hosts. The Toolchain has
-  no test runner for js or wasmWasi and its tvOS simulator run aborts, so those
-  three targets compile but don't run the suite.
+  so CI executes the suite on `jvm`, `wasmJs`, `linuxX64`, `macosArm64`,
+  `iosSimulatorArm64` and `mingwX64`, plus the relabeled Catalyst and visionOS
+  binaries. The Toolchain has no test runner for js or wasmWasi and its tvOS
+  simulator run aborts; the device and `iosX64` targets have no runner in CI.
 - **The ITU digital maps are never read.** `DN50`/`N050` are ITU copyright and
   not redistributable. `Atmosphere` takes ΔN and N₀ directly with global medians
   as defaults, and the exporters assert every validation profile supplies its

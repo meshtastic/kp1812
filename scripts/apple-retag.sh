@@ -18,6 +18,7 @@
 #
 # KONANC overrides the konanc the script finds in the Toolchain's shared cache.
 set -euo pipefail
+command -v yq >/dev/null || { echo "$0 needs mikefarah/yq v4: https://github.com/mikefarah/yq" >&2; exit 1; }
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 tasks=$root/build/tasks
