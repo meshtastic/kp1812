@@ -6,6 +6,15 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+
+- Built and published with the Kotlin Toolchain instead of Gradle, on Kotlin
+  2.5.0. Artifacts, artifactIds, klib names and the XCFramework headers are
+  unchanged. The POMs differ in shape: the root POM is `packaging=pom` and
+  depends on `kp1812-jvm`, the stdlib is a runtime dependency, and they no
+  longer carry `inceptionYear` or the license `distribution`. The javadoc jar
+  is the Toolchain's placeholder; the API docs are the Dokka site.
+
 ## [0.2.0] - 2026-10-23
 
 ### Added

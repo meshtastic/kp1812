@@ -5,17 +5,21 @@
 *                            @jamesarich
 
 # The model itself, and the public API surface it exposes
-/src/commonMain/             @jamesarich
+/kp1812/src/                 @jamesarich
 /api/                        @jamesarich
 
 # The conformance fixtures are the contract with the ITU reference. A change here
 # means the library is validated against something different.
-/src/commonTest/             @jamesarich
+/kp1812/test/                @jamesarich
 
 # Build, publishing & CI
-/build.gradle.kts            @jamesarich
-/settings.gradle.kts         @jamesarich
+/project.yaml                @jamesarich
+/kp1812/module.yaml          @jamesarich
+/kotlin                      @jamesarich
+/kotlin.bat                  @jamesarich
 /gradle/                     @jamesarich
+/abitool/                    @jamesarich
+/plugins/                    @jamesarich
 /.github/                    @jamesarich
 
 # Security policy

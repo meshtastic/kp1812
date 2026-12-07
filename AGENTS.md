@@ -21,12 +21,12 @@ than against goldens this project generated for itself.
 
 ## Layout
 
-- `src/commonMain/kotlin/org/meshtastic/kp1812/` holds the whole library.
+- `kp1812/src/org/meshtastic/kp1812/` holds the whole library.
   `P1812.kt` is the public API (`P1812.predict()`, `P1812.receivedPower()`,
   `TerrainPath`, `Atmosphere`, `Prediction`, `Polarization`, `Dbm`).
   `Diffraction.kt` and `Mechanisms.kt` are the internal model, one function per
   block of the Recommendation.
-- `src/commonTest/` is the conformance suite. `ReferenceFixtures.kt` and
+- `kp1812/test/` is the conformance suite. `ReferenceFixtures.kt` and
   `E2EFixtures.kt` are **generated** (see `scripts/`), `RefCall.kt` and
   `E2ECase.kt` parse them, and the two `*Test.kt` files compare.
 - `scripts/` is the fixture pipeline, pinned to one commit of the ITU reference
@@ -34,12 +34,18 @@ than against goldens this project generated for itself.
   also holds `swift-package.sh`, which packages the XCFramework for Swift
   Package Manager (SwiftPM), and `apple-retag.sh`, which relabels the iOS
   binaries as Mac Catalyst and visionOS for that XCFramework and for CI.
+- `abitool/` is the ABI check, a `jvm/app` on the Kotlin `abi-tools`, and
+  `plugins/detekt/` the vendored detekt plugin.
 
-The repo is a single module: one small model, no `build-logic`, and no BOM.
+The build is the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain)
+(`./kotlin`, not Gradle): `project.yaml` lists the modules and
+`kp1812/module.yaml` is the library. The `./kotlin` wrapper provisions the
+Toolchain and its own JDK, so the machine's JDK doesn't matter. The library is
+a single module: one small model, no BOM.
 
 ## Design invariants
 
-- **Pure `kotlin.math`, one `commonMain`.** No `expect`/`actual`, no cinterop,
+- **Pure `kotlin.math`, one common source set.** No `expect`/`actual`, no cinterop,
   no vendored native code, and no runtime dependency. Every target compiles the
   same source. It's also why an iOS binary runs unchanged as Mac Catalyst and
   visionOS once `scripts/apple-retag.sh` rewrites its platform.
@@ -52,43 +58,51 @@ The repo is a single module: one small model, no `build-logic`, and no BOM.
   Following a reference change is a deliberate bump of that constant, in its own
   commit, with the regenerated files beside it. The capture is platform-sensitive
   in its last digits (see `scripts/README.md`), and that isn't a model change.
-- **The conformance suite runs on every target.** Fixtures are embedded as
-  Kotlin strings because Kotlin/Native and Wasm have no filesystem in
-  `commonTest`. Cross-compiling a target isn't testing it, so CI executes the
-  suite on Linux, macOS, and Windows hosts.
+- **The conformance suite runs on every target the Toolchain can run.**
+  Fixtures are embedded as Kotlin strings because Kotlin/Native and Wasm have
+  no filesystem in common test code. Cross-compiling a target isn't testing it,
+  so CI executes the suite on Linux, macOS, and Windows hosts. The Toolchain has
+  no test runner for js or wasmWasi and its tvOS simulator run aborts, so those
+  three targets compile but don't run the suite.
 - **The ITU digital maps are never read.** `DN50`/`N050` are ITU copyright and
   not redistributable. `Atmosphere` takes ΔN and N₀ directly with global medians
   as defaults, and the exporters assert every validation profile supplies its
   own.
-- **`explicitApi()` and KGP ABI validation with the klib dump.** Run
-  `./gradlew updateKotlinAbi` on macOS after any public-API change and commit both
-  `api/kp1812.api` and `api/kp1812.klib.api`. A dump taken elsewhere silently
-  omits the Apple targets.
-- **Bytecode 21, API 21.** `jvmToolchain(21)`, `-Xjdk-release=21`, and
-  `options.release` move together.
+- **`explicitApi: strict` and an ABI check with the klib dump.** After any
+  public-API change, run `./kotlin build` and then
+  `./kotlin run -m abitool -- dump "$PWD/build" api kp1812` on macOS, and commit
+  both `api/kp1812.api` and `api/kp1812.klib.api`. Off a Mac the Toolchain skips
+  the Apple targets, and `abitool` refuses to dump or check without them.
+- **Bytecode 21, API 21.** `settings.jvm.jdk.version` and `settings.jvm.release`
+  in `kp1812/module.yaml` move together.
 
 ## Commands
 
 ```shell
-./gradlew spotlessApply                                  # format; stamps the license header
-./gradlew spotlessCheck detekt checkKotlinAbi          # the quality gate
-./gradlew jvmTest jsNodeTest wasmJsNodeTest wasmWasiNodeTest linuxX64Test   # Linux host
-./gradlew macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test        # macOS host
-./gradlew mingwX64Test                                                       # Windows host
-./gradlew linkDebugTestIosArm64 linkDebugTestIosX64 linkDebugTestIosSimulatorArm64 && scripts/apple-retag.sh test   # macOS host: Mac Catalyst, visionOS
-./gradlew assembleKp1812ReleaseXCFramework                                   # macOS host
-scripts/swift-package.sh <ZIP_URL>                                           # SwiftPM zip and Package.swift
-scripts/changelog.sh notes X.Y.Z                                             # what a release says
+./kotlin build                                            # every module; Apple targets only on macOS
+./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64      # Linux host
+./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64   # macOS host
+kotlin.bat test -m kp1812 -p mingwX64                     # Windows host
+scripts/apple-retag.sh test                               # macOS host, after ./kotlin build: Mac Catalyst, visionOS
+./kotlin check detekt -m kp1812                           # detekt
+scripts/license-header.sh                                 # license headers; pass files to stamp them
+./kotlin run -m abitool -- check "$PWD/build" api kp1812  # ABI check, macOS, after ./kotlin build
+scripts/apple-retag.sh xcframework build/Kp1812.xcframework  # macOS host, after ./kotlin build
+scripts/swift-package.sh <ZIP_URL>                        # SwiftPM zip and Package.swift
+scripts/changelog.sh notes X.Y.Z                          # what a release says
 ```
 
-`<ZIP_URL>` is the URL the zip will be served from. The daemon is pinned to
-Java 21 (`gradle/gradle-daemon-jvm.properties`), and foojay downloads one if the
-machine has none, so the launcher JDK doesn't matter.
+`<ZIP_URL>` is the URL the zip will be served from. CI also runs `ktlint-cli`
+1.8.0 over `kp1812/src` and `kp1812/test` (see `ci.yml`); it reads
+`.editorconfig`.
 
 ## Publishing
 
-Maven Central via the vanniktech plugin (`org.meshtastic:kp1812`). A release is
-a merged release PR plus a dispatch of `release.yml`; see `RELEASING.md`. Cut
+Maven Central via `./kotlin publish mavenCentral` (`org.meshtastic:kp1812`). The
+committed version is the placeholder `0.0.0-SNAPSHOT`; the release tag is the
+only version source, and `scripts/set-version.sh` writes it into
+`kp1812/module.yaml` in CI. A release is a merged release PR plus a dispatch of
+`release.yml`; see `RELEASING.md`. Cut
 changelog sections with `scripts/changelog.sh`, never by re-rendering the file.
 
 ## Conventions
@@ -97,7 +111,8 @@ changelog sections with `scripts/changelog.sh`, never by re-rendering the file.
   commit author, so don't add `Co-Authored-By` trailers.
 - Conventional Commits, imperative mood, and a body that says what and why.
 - Every source file carries the license header from
-  `config/spotless/license-header.txt`, which `spotlessApply` stamps.
+  `config/license-header.txt`; `scripts/license-header.sh <file>` stamps it and
+  CI checks it.
 - A change a consumer can notice gets a `CHANGELOG.md` entry under
   `## [Unreleased]`. Anything that moves an `api/*.api` dump always does, under
   `### Breaking` if the consumer has to change code rather than recompile.
