@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
         with:
           konan: false # JVM only
 
@@ -50,18 +50,23 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
 
       # Kover instruments JVM bytecode only: this is NOT multiplatform coverage, and the Codecov status is
       # informational. --jvm-args reaches only the JVM tests.
-      - name: Tests (JVM with Kover, Wasm, linuxX64)
+      - name: Kover agent
         run: |
           # shellcheck disable=SC1010 # `do` is the Toolchain's command for plugin commands
           ./kotlin do koverAgent -m kp1812
-          ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64 --jvm-args="$(cat build/kover/kp1812.jvm-args)"
+
+      - name: Tests (JVM with Kover, Wasm, linuxX64)
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        with:
+          title: "Linux: JVM, Wasm, linuxX64"
+          args: -m kp1812 -p jvm -p wasmJs -p linuxX64 --jvm-args="$(cat build/kover/kp1812.jvm-args)"
 
       # A JVM crash names the method being compiled only in its error file.
       - name: Upload JVM crash reports
@@ -92,14 +97,17 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
 
       # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
       - name: Build every module
         run: ./kotlin build
 
       - name: Tests (macOS, iOS simulator)
-        run: ./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        with:
+          title: "macOS: macosArm64, iosSimulatorArm64"
+          args: -m kp1812 -p macosArm64 -p iosSimulatorArm64
 
       # Mac Catalyst and visionOS ship as iOS slices relabeled by scripts/apple-retag.sh, so the suite runs
       # relabeled the same way.
@@ -118,11 +126,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
 
       - name: Tests (mingwX64)
-        shell: cmd
-        run: kotlin.bat test -m kp1812 -p mingwX64
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        with:
+          title: "Windows: mingwX64"
+          args: -m kp1812 -p mingwX64
 
   # The klib ABI dump covers the 12 non-JVM targets. The Toolchain builds Apple targets only on macOS, so the
   # check runs there; release.yml requires this job and the macOS tests to be green on the commit it releases.
@@ -134,7 +144,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
