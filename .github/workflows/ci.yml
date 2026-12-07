@@ -99,6 +99,15 @@ jobs:
       - name: Tests (JVM, Wasm, linuxX64)
         run: ./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64
 
+      # A JVM crash names the method being compiled only in its error file.
+      - name: Upload JVM crash reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hs-err-linux
+          path: "**/hs_err_pid*.log"
+          if-no-files-found: ignore
+
       # Kover instruments JVM bytecode only: this is NOT multiplatform coverage, and the Codecov status is
       # informational. The agent is enabled only for this step, through yq on the runner's checkout; the committed
       # kp1812/module.yaml carries no Kover line, so local `./kotlin test` runs without it.
