@@ -7,10 +7,8 @@
 *.jar    binary
 *.zip    binary
 
-# Gradle wrapper
-gradlew      text eol=lf
-gradlew.bat  text eol=crlf
-gradle/wrapper/gradle-wrapper.jar binary
+# cmd.exe needs CRLF to find a batch file's labels
+kotlin.bat   text eol=crlf
 
 # Keep generated output from skewing GitHub language stats
 **/build/**                      linguist-generated
