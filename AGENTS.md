@@ -75,8 +75,9 @@ a single module: one small model, no BOM.
   the Apple targets, and `abitool` refuses to dump or check without them.
 - **Bytecode 21, API 21.** `settings.jvm.release` in `kp1812/module.yaml` fixes
   what consumers get. The build and tests run on JetBrains Runtime 25
-  (`settings.jvm.jdk`), because JDK 21's C2 crashes compiling
-  `smoothEarthHeights` under the JVM tests.
+  (`settings.jvm.jdk`), because JDK 21's C2 vectorizer crashes compiling
+  `smoothEarthHeights` once it runs hot. A consumer on JDK 21 hits it too, unless
+  it runs with `-XX:-UseSuperWord`.
 
 ## Commands
 

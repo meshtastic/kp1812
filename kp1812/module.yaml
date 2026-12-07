@@ -16,7 +16,7 @@ settings:
     allWarningsAsErrors: true
     progressiveMode: true
   jvm:
-    # JDK 21's C2 crashes while compiling smoothEarthHeights under the JVM tests (Temurin and JBR alike);
+    # JDK 21's C2 vectorizer crashes compiling smoothEarthHeights once it runs hot (Temurin and JBR alike);
     # 25 does not. The JDK only builds and runs the tests: the release below fixes what consumers get.
     jdk:
       version: 25
