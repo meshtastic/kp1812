@@ -36,8 +36,8 @@ import kotlin.io.path.relativeTo
 import kotlin.io.path.walk
 import kotlin.io.path.writeText
 
-// ktlint over every Kotlin source file, reading the repo's .editorconfig, plus a license header in place of everything
-// above the first package, import or file annotation.
+// ktlint over every Kotlin source file, reading the repo's .editorconfig, and a check that each file opens with the license
+// header.
 @TaskAction(executionAvoidance = ExecutionAvoidance.Disabled)
 fun lint(
     @Input settings: Settings,
@@ -83,27 +83,21 @@ fun lint(
     }
 }
 
-private val headerEnd = Regex("^(package |import |@file:)", RegexOption.MULTILINE)
-
 private fun checkHeaders(headerFile: Path, files: List<Path>, moduleDir: Path, format: Boolean): List<String> {
     val template = headerFile.readText().trimEnd()
     val pattern = Regex(
         template.split("\$YEAR").joinToString("""\d{4}(?:-\d{4})?""") { Regex.escape(it) },
-    )
+    ).toPattern()
     val stamped = template.replace("\$YEAR", Year.now().toString())
     return files.mapNotNull { file ->
         val text = file.readText()
-        // A file with no package, import or file annotation still has to open with the header.
-        val start = headerEnd.find(text)?.range?.first ?: 0
-        val head = text.substring(0, start).trimEnd()
         when {
-            pattern.matches(head) -> null
-            start == 0 && pattern.find(text)?.range?.first == 0 -> null
+            pattern.matcher(text).lookingAt() -> null
             format -> {
-                file.writeText(stamped + "\n\n" + text.substring(start))
+                file.writeText(stamped + "\n\n" + text.trimStart())
                 null
             }
-            else -> "${file.relativeTo(moduleDir)}: missing or wrong license header"
+            else -> "${file.relativeTo(moduleDir)}: does not open with the license header"
         }
     }
 }
