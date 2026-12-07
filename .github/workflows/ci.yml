@@ -172,9 +172,11 @@ jobs:
 
       - name: Point the toolchain caches at one directory
         shell: bash
+        # The Toolchain needs a Windows absolute path, not Git Bash's /c/Users/...
         run: |
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
+          home=$(cygpath -m "$HOME")
+          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$home/kotlin-cache/cli" >> "$GITHUB_ENV"
+          echo "KOTLIN_SHARED_CACHE_DIR=$home/kotlin-cache/shared" >> "$GITHUB_ENV"
 
       - name: Cache the Kotlin Toolchain and dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
