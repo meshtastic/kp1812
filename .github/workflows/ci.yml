@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
         with:
           konan: false # JVM only
 
@@ -54,7 +54,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
@@ -67,7 +67,7 @@ jobs:
           ./kotlin do koverAgent -m kp1812
 
       - name: Tests (JVM with Kover, Wasm, linuxX64)
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
         with:
           title: "Linux: JVM, Wasm, linuxX64"
           args: -m kp1812 -p jvm -p wasmJs -p linuxX64 --jvm-args="$(cat build/kover/kp1812.jvm-args)"
@@ -101,14 +101,14 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
 
       # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
       - name: Build every module
         run: ./kotlin build
 
       - name: Tests (macOS, iOS simulator)
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
         with:
           title: "macOS: macosArm64, iosSimulatorArm64"
           args: -m kp1812 -p macosArm64 -p iosSimulatorArm64
@@ -130,10 +130,10 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
 
       - name: Tests (mingwX64)
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
         with:
           title: "Windows: mingwX64"
           args: -m kp1812 -p mingwX64
@@ -148,7 +148,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@1c2467e9192c3596d0abb8519296216ba8f36fac # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@06cddfa0de56ac7b08adf201ceb2fc11cff855cb # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
