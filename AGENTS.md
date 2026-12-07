@@ -89,6 +89,7 @@ kotlin.bat test -m kp1812 -p mingwX64                     # Windows host
 scripts/apple-retag.sh test                               # macOS host, after ./kotlin build: Mac Catalyst, visionOS
 ./kotlin check detekt lint -m kp1812                      # detekt, ktlint and license headers
 ./kotlin do format -m kp1812                              # ktlint --format, and stamps missing headers
+./kotlin do dokka -m kp1812                               # HTML API docs in build/dokka/html
 ./kotlin run -m abitool -- check "$PWD/build" api kp1812  # ABI check, macOS, after ./kotlin build
 scripts/apple-retag.sh xcframework build/Kp1812.xcframework  # macOS host, after ./kotlin build
 scripts/swift-package.sh <ZIP_URL>                        # SwiftPM zip and Package.swift

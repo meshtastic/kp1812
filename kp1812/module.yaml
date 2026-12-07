@@ -8,6 +8,8 @@ plugins:
     enabled: true
     configFile: detekt/detekt.yml
     buildUponDefaultConfig: true
+  dokka:
+    enabled: true
   kover:
     enabled: true
   # The generators emit the fixtures already formatted.
