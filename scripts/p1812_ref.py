@@ -11,7 +11,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 SCRIPTS = REPO / "scripts"
-COMMON_TEST = REPO / "src" / "commonTest" / "kotlin" / "org" / "meshtastic" / "kp1812"
+COMMON_TEST = REPO / "kp1812" / "test" / "org" / "meshtastic" / "kp1812"
 
 # github.com/eeveetza/Py1812 - the ITU-R WP 3K approved reference implementation.
 PY1812_REPO = "https://github.com/eeveetza/Py1812"

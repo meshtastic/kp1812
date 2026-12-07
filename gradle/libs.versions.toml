@@ -1,18 +1,7 @@
 [versions]
 kotlin = "2.5.0"
-dokka = "2.3.0"
-kover = "0.9.11"
-vanniktech-publish = "0.37.0"
-spotless = "8.11.0"
-ktlint = "1.8.0"
-detekt = "1.23.8"
 
-# No [libraries]: kp1812 has zero runtime dependencies and uses kotlin("test").
-
-[plugins]
-kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-vanniktech-publish = { id = "com.vanniktech.maven.publish", version.ref = "vanniktech-publish" }
-dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }
-kover = { id = "org.jetbrains.kotlinx.kover", version.ref = "kover" }
-spotless = { id = "com.diffplug.spotless", version.ref = "spotless" }
-detekt = { id = "io.gitlab.arturbosch.detekt", version.ref = "detekt" }
+# kp1812 has zero runtime dependencies: the model uses only the Kotlin stdlib. These are build tools.
+[libraries]
+abi-tools = { module = "org.jetbrains.kotlin:abi-tools", version.ref = "kotlin" }
+abi-tools-api = { module = "org.jetbrains.kotlin:abi-tools-api", version.ref = "kotlin" }

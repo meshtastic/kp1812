@@ -1,0 +1,7 @@
+modules:
+  - abitool
+  - kp1812
+  - plugins/detekt
+
+plugins:
+  - ./plugins/detekt
