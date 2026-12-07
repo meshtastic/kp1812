@@ -22,12 +22,12 @@ on macOS, `mingwX64Test` on Windows, and `linuxX64Test` on Linux.
 
 ```shell
 ./gradlew spotlessApply                      # format, and stamp the license header
-./gradlew spotlessCheck detekt apiCheck
+./gradlew spotlessCheck detekt checkKotlinAbi
 ./gradlew jvmTest jsNodeTest wasmJsNodeTest wasmWasiNodeTest linuxX64Test   # Linux host
 ./gradlew macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test        # macOS host
 ```
 
-Regenerate `apiDump` on a macOS host. Apple targets build nowhere else, and a
+Regenerate `updateKotlinAbi` on a macOS host. Apple targets build nowhere else, and a
 dump taken elsewhere silently drops them. Commit both `api/kp1812.api` and
 `api/kp1812.klib.api`.
 

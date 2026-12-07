@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import org.gradle.api.tasks.bundling.AbstractArchiveTask
 import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
+import org.jetbrains.kotlin.gradle.dsl.abi.ExperimentalAbiValidation
 import org.jetbrains.kotlin.gradle.plugin.mpp.apple.XCFramework
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.vanniktech.publish)
     alias(libs.plugins.dokka)
-    alias(libs.plugins.binary.compat)
     alias(libs.plugins.kover)
     alias(libs.plugins.spotless)
     alias(libs.plugins.detekt)
@@ -46,6 +46,11 @@ kotlin {
     // limits the JDK classpath too; the three numbers move together.
     jvmToolchain(21)
     explicitApi()
+
+    // Validate the full cross-platform ABI (klib/native + common), not JVM only. A JVM-only
+    // dump lets the klib surface change underneath it (AGENTS.md, Design invariants).
+    @OptIn(ExperimentalAbiValidation::class)
+    abiValidation()
 
     compilerOptions {
         // Warnings are errors on every target, main and test. The model is pure
@@ -111,15 +116,6 @@ kotlin {
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
-    }
-}
-
-// Validate the full cross-platform ABI (klib/native + common), not JVM only. A JVM-only
-// dump lets the klib surface change underneath it (AGENTS.md, Design invariants).
-apiValidation {
-    @OptIn(kotlinx.validation.ExperimentalBCVApi::class)
-    klib {
-        enabled = true
     }
 }
 
