@@ -16,8 +16,11 @@ settings:
     allWarningsAsErrors: true
     progressiveMode: true
   jvm:
+    # JDK 21's C2 crashes while compiling smoothEarthHeights under the JVM tests (Temurin and JBR alike);
+    # 25 does not. The JDK only builds and runs the tests: the release below fixes what consumers get.
     jdk:
-      version: 21
+      version: 25
+      distributions: [jetbrains]
     # The release fixes the JDK API as well as the bytecode: built on a newer JDK, a call to a 22+ method
     # would compile, publish and fail on a consumer's 21.
     release: 21
