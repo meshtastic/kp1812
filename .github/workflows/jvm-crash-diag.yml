@@ -39,16 +39,8 @@ jobs:
             echo "RESULT $1 exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/$1.log") crash-lines"
             cp "$RUNNER_TEMP/module.yaml.orig" kp1812/module.yaml
           }
-          /usr/lib/jvm/temurin-21-jdk-amd64/bin/java -version 2>&1 | head -1
-          for i in 1 2 3; do run "toolchain-$i" ""; done
-          tc_jdk=$(find ~/.cache/JetBrains -maxdepth 4 -type d -name 'jdk-21*' | head -1)
-          "$tc_jdk/bin/java" -version 2>&1 | head -1
-          git worktree add -q "$RUNNER_TEMP/gradle" ec58bed
-          g() { # name, JDK home for the test toolchain
-            ( cd "$RUNNER_TEMP/gradle" && ./gradlew -q jvmTest --rerun-tasks -Porg.gradle.java.installations.auto-detect=false \
-                -Porg.gradle.java.installations.auto-download=false -Porg.gradle.java.installations.paths="$2" > "$RUNNER_TEMP/$1.log" 2>&1
-              echo "RESULT $1 exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/$1.log") crash-lines" )
-          }
-          for i in 1 2 3; do g "gradle-tcjdk-$i" "$tc_jdk"; done
-          for i in 1 2 3; do g "gradle-imagejdk-$i" /usr/lib/jvm/temurin-21-jdk-amd64; done
+          for i in 1 2 3 4; do run "jdk21-$i" ""; done
+          yq -i '.settings.jvm.jdk.version = 25' kp1812/module.yaml
+          for i in 1 2 3 4; do run "jdk25-$i" ""; done
+          find ~/.cache/JetBrains -maxdepth 4 -type d -name 'jdk-25*' | head -1
           exit 0
