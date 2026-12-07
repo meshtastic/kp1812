@@ -29,9 +29,9 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@76ecf52cdd5f5f7b7948f0d604e2c096721be70d # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
         with:
-          key-suffix: lint # JVM only: its cache must not stand in for the Linux tests' Kotlin/Native one
+          konan: false # JVM only
 
       # Kotlin/Native rejects commas and parentheses in test names, and only the native test compile shows it.
       - name: Test names are valid on Kotlin/Native
@@ -71,7 +71,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@76ecf52cdd5f5f7b7948f0d604e2c096721be70d # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
@@ -124,7 +124,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@76ecf52cdd5f5f7b7948f0d604e2c096721be70d # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
 
       # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
       - name: Build every module
@@ -150,7 +150,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@76ecf52cdd5f5f7b7948f0d604e2c096721be70d # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
 
       - name: Tests (mingwX64)
         shell: cmd
@@ -166,7 +166,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Kotlin Toolchain setup
-        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@76ecf52cdd5f5f7b7948f0d604e2c096721be70d # until meshtastic/.github merges it
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@db07390ab94a65c78e12e9cc88d0ce3828f39e39 # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
