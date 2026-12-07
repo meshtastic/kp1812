@@ -14,10 +14,8 @@ concurrency:
 permissions:
   contents: read
 
-# The ./kotlin wrapper provisions the Toolchain and its own JDK, so there is no setup-java step. Both of its caches
-# live under ~/kotlin-cache so one cache step covers them on every OS.
-env:
-  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+# The ./kotlin wrapper provisions the Toolchain and its own JDK; the setup action points its caches at one
+# directory and restores them with ~/.konan.
 
 # The job names are the checks the main ruleset requires; rename one only together with the ruleset.
 jobs:
@@ -30,18 +28,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Point the toolchain caches at one directory
-        run: |
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
-
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@53e992dbd6a9ed10d6dc8dc5085224dcf2a6a19e # until meshtastic/.github merges it
 
       # Kotlin/Native rejects commas and parentheses in test names, and only the native test compile shows it.
       - name: Test names are valid on Kotlin/Native
@@ -80,18 +68,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Point the toolchain caches at one directory
-        run: |
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
-
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@53e992dbd6a9ed10d6dc8dc5085224dcf2a6a19e # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build
@@ -143,18 +121,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Point the toolchain caches at one directory
-        run: |
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
-
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@53e992dbd6a9ed10d6dc8dc5085224dcf2a6a19e # until meshtastic/.github merges it
 
       # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
       - name: Build every module
@@ -179,21 +147,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Point the toolchain caches at one directory
-        shell: bash
-        # The Toolchain needs a Windows absolute path, not Git Bash's /c/Users/...
-        run: |
-          home=$(cygpath -m "$HOME")
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$home/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$home/kotlin-cache/shared" >> "$GITHUB_ENV"
-
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@53e992dbd6a9ed10d6dc8dc5085224dcf2a6a19e # until meshtastic/.github merges it
 
       - name: Tests (mingwX64)
         shell: cmd
@@ -208,18 +163,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Point the toolchain caches at one directory
-        run: |
-          echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli" >> "$GITHUB_ENV"
-          echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared" >> "$GITHUB_ENV"
-
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@53e992dbd6a9ed10d6dc8dc5085224dcf2a6a19e # until meshtastic/.github merges it
 
       - name: Build every module
         run: ./kotlin build

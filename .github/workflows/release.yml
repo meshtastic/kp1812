@@ -135,21 +135,13 @@ jobs:
             exit 1
           fi
 
-      - name: Point the toolchain caches at one directory
-        run: |
-          {
-            echo "KOTLIN_CLI_BOOTSTRAP_CACHE_DIR=$HOME/kotlin-cache/cli"
-            echo "KOTLIN_SHARED_CACHE_DIR=$HOME/kotlin-cache/shared"
-            echo "MAVEN_LOCAL=$RUNNER_TEMP/m2"
-          } >> "$GITHUB_ENV"
+      - name: Stage publications under the runner's temp directory
+        run: echo "MAVEN_LOCAL=$RUNNER_TEMP/m2" >> "$GITHUB_ENV"
 
-      - name: Cache the Kotlin Toolchain and dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@53e992dbd6a9ed10d6dc8dc5085224dcf2a6a19e # until meshtastic/.github merges it
         with:
-          path: ~/kotlin-cache
-          key: kotlin-${{ runner.os }}-${{ hashFiles('kotlin', 'gradle/libs.versions.toml', '**/module.yaml', 'project.yaml') }}
-          restore-keys: |
-            kotlin-${{ runner.os }}-
+          cache: false
 
       - name: Build every module
         run: ./kotlin build
