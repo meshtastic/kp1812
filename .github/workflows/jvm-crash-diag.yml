@@ -1,0 +1,50 @@
+name: JVM crash diagnosis (temporary)
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+env:
+  KOTLIN_CLI_NO_WELCOME_BANNER: 1
+
+jobs:
+  diag:
+    name: diag ${{ matrix.n }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+        with:
+          distribution: temurin
+          java-version: 25
+
+      - name: Variants on one machine
+        run: |
+          set +e
+          grep -m1 'model name' /proc/cpuinfo
+          run() { # name, then extra JVM args (may be empty)
+            cp kp1812/module.yaml "$RUNNER_TEMP/module.yaml.orig"
+            if [ -n "$2" ]; then ARGS="$2" yq -i '.settings.jvm.test.freeJvmArgs = [strenv(ARGS)]' kp1812/module.yaml; fi
+            ./kotlin test -m kp1812 -p jvm > "$RUNNER_TEMP/$1.log" 2>&1
+            echo "RESULT $1 exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/$1.log") crash-lines"
+            cp "$RUNNER_TEMP/module.yaml.orig" kp1812/module.yaml
+          }
+          run toolchain ""
+          run toolchain-again ""
+          run toolchain-avx2 "-XX:UseAVX=2"
+          run toolchain-c1only "-XX:TieredStopAtLevel=1"
+          git worktree add -q "$RUNNER_TEMP/gradle" ec58bed
+          ( cd "$RUNNER_TEMP/gradle" && ./gradlew -q jvmTest --rerun-tasks > "$RUNNER_TEMP/gradle.log" 2>&1; echo "RESULT gradle exit=$? $(grep -c ShouldNotReachHere "$RUNNER_TEMP/gradle.log") crash-lines" )
+          ( cd "$RUNNER_TEMP/gradle" && ./gradlew -q javaToolchains | grep -E 'Language Version|Vendor|Location|Detected by' )
+          find ~/.cache/JetBrains -maxdepth 4 -type d -name 'jdk-21*' | head -2
+          exit 0
