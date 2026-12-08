@@ -1,8 +1,8 @@
 # detekt configuration for kp1812. Layered on top of detekt's default rules
-# (build.gradle.kts sets buildUponDefaultConfig = true), so this file only
+# (module.yaml sets buildUponDefaultConfig: true), so this file only
 # records the deliberate deviations.
 #
-# Formatting is owned by Spotless/ktlint (which reads .editorconfig), so the
+# Formatting is owned by ktlint (which reads .editorconfig), so the
 # detekt `formatting` ruleset and line-length style checks are left to ktlint to
 # avoid two tools fighting over the same concern.
 

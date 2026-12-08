@@ -8,35 +8,42 @@ International Telecommunication Union (ITU) reference implementation over its
 19 validation profiles. They're what separates this library from a
 plausible-looking wrong answer.
 
-Cross-compiling a target isn't testing it. A passing `./gradlew jvmTest` says
-nothing about Kotlin/Native or Wasm.
+Cross-compiling a target isn't testing it. A passing JVM test run says nothing
+about Kotlin/Native or Wasm. The Kotlin Toolchain has no test runner for js or
+wasmWasi and its tvOS simulator run aborts, so CI runs the suites on `jvm`,
+`wasmJs`, `linuxX64`, `macosArm64`, `iosSimulatorArm64` and `mingwX64`, plus the
+relabeled Catalyst and visionOS binaries.
 
 ## Environment
 
-Any JDK launches the build. The Gradle daemon is pinned to Java 21
-(`gradle/gradle-daemon-jvm.properties`), and the foojay resolver downloads one
-if the machine has none. Kotlin/Native targets need their host: Apple tests run
-on macOS, `mingwX64Test` on Windows, and `linuxX64Test` on Linux.
+The build is the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain):
+the `./kotlin` wrapper (`kotlin.bat` on Windows) provisions the Toolchain and
+its own JDK, so no JDK needs installing. Kotlin/Native targets need their host:
+Apple targets build and test only on macOS, `mingwX64` tests on Windows, and
+`linuxX64` tests on Linux. Packaging the XCFramework and setting the version
+need [mikefarah/yq](https://github.com/mikefarah/yq) v4.
 
 ## Before opening a PR
 
 ```shell
-./gradlew spotlessApply                      # format, and stamp the license header
-./gradlew spotlessCheck detekt checkKotlinAbi
-./gradlew jvmTest jsNodeTest wasmJsNodeTest wasmWasiNodeTest linuxX64Test   # Linux host
-./gradlew macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test        # macOS host
+./kotlin build
+./kotlin test -m kp1812 -p jvm -p wasmJs -p linuxX64          # Linux host
+./kotlin test -m kp1812 -p macosArm64 -p iosSimulatorArm64    # macOS host
+./kotlin check detekt lint -m kp1812          # detekt, ktlint, license headers
+./kotlin do lintFormat -m kp1812              # fixes formatting and stamps headers
+./kotlin check abi -m kp1812                  # macOS host, after ./kotlin build
 ```
 
-Regenerate `updateKotlinAbi` on a macOS host. Apple targets build nowhere else, and a
-dump taken elsewhere silently drops them. Commit both `api/kp1812.api` and
-`api/kp1812.klib.api`.
+After a public-API change, run
+`./kotlin do updateAbi -m kp1812` on a macOS host: Apple targets build nowhere else, and the abi plugin
+refuses to dump without them. Commit both `api/kp1812.api` and `api/kp1812.klib.api`.
 
 ## Commits and PRs
 
 - Sign off every commit (DCO): `git commit -s`.
 - Conventional Commits, imperative mood, with a body that says what and why.
-  Spotless (ktlint) and detekt gate CI, and `.editorconfig` is the single source
-  of style.
+  ktlint and detekt gate CI, and `.editorconfig` is the single source of
+  style.
 - A change a consumer can notice gets a `CHANGELOG.md` entry under
   `## [Unreleased]`: a new or changed public API, a behavior change, or a fix to
   something they could have hit. Anything that moves an `api/*.api` dump always

@@ -13,7 +13,7 @@ indent_size = 4
 max_line_length = 120
 ij_kotlin_allow_trailing_comma = true
 ij_kotlin_allow_trailing_comma_on_call_site = true
-# ktlint style, honored by the IDE and enforced by Spotless in the Gradle build.
+# ktlint style, honored by the IDE and enforced by ktlint-cli in CI.
 ktlint_standard = enabled
 ktlint_standard_filename = disabled
 ktlint_standard_no-wildcard-imports = enabled
@@ -35,11 +35,3 @@ max_line_length = off
 
 [*.{sh,bash}]
 indent_size = 2
-
-[gradle/wrapper/**]
-charset = unset
-end_of_line = unset
-insert_final_newline = unset
-trim_trailing_whitespace = unset
-indent_style = unset
-indent_size = unset

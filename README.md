@@ -5,7 +5,6 @@
 [![codecov](https://codecov.io/gh/meshtastic/kp1812/graph/badge.svg)](https://codecov.io/gh/meshtastic/kp1812)
 [![License: GPL-3.0](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Kotlin Multiplatform](https://img.shields.io/badge/Kotlin-Multiplatform-blue.svg?logo=kotlin)](https://kotlinlang.org)
-[![Revved up by Develocity](https://img.shields.io/badge/Revved%20up%20by-Develocity-06A0CE?logo=Gradle&labelColor=02303A)](https://community.develocity.cloud/scans?search.rootProjectNames=kp1812)
 
 Recommendation ITU-R P.1812 in pure Kotlin Multiplatform: path-specific
 propagation prediction for point-to-area terrestrial services from 30 MHz to
@@ -33,9 +32,10 @@ so each function here is checked against it directly. The fixtures are calls
 captured from [`eeveetza/Py1812`](https://github.com/eeveetza/Py1812) at
 `6c9061dd` (P.1812-8) over its 19 validation profiles. Another 63 cases run the
 whole model from 30 MHz to 6 GHz, and the worst deviation in basic transmission
-loss is 3.3e-9 dB. The fixtures are compiled into `commonTest`, so the suite
-runs on every target, and `scripts/` regenerates them from the pinned
-reference.
+loss is 3.3e-9 dB. The fixtures are compiled into the common test sources,
+and CI runs the suite on `jvm`, `wasmJs`, `linuxX64`, `macosArm64`,
+`iosSimulatorArm64` and `mingwX64`, plus the relabeled Mac Catalyst and visionOS
+binaries below. `scripts/` regenerates the fixtures from the pinned reference.
 
 The model uses only `kotlin.math`: no `expect`/`actual`, no cinterop, and no
 runtime dependencies.

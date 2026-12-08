@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Packages the release XCFramework for SwiftPM: zips it and writes the Package.swift whose
-# binaryTarget names that zip by URL and checksum. Run after
-# `./gradlew assembleKp1812ReleaseXCFramework`.
+# binaryTarget names that zip by URL and checksum. Run on macOS after `./kotlin build`.
 #
 #   scripts/swift-package.sh <url the zip will be served from>
 #
@@ -17,7 +16,7 @@ out=$root/build/swift-package
 
 rm -rf "$out"
 mkdir -p "$out"
-# Gradle's slices plus the Mac Catalyst and visionOS ones relabeled from iOS.
+# The linked slices plus the Mac Catalyst and visionOS ones relabeled from iOS.
 "$root/scripts/apple-retag.sh" xcframework "$out/Kp1812.xcframework"
 ditto -c -k --keepParent "$out/Kp1812.xcframework" "$out/Kp1812.xcframework.zip"
 # From $out: SwiftPM leaves a .build/ in whatever directory it runs in.

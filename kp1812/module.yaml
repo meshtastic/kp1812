@@ -1,0 +1,74 @@
+product:
+  type: kmp/lib
+  # No android: Android consumes the jvm artifact, which keeps AGP and the Android SDK out of the build.
+  platforms: [jvm, js, wasmJs, wasmWasi, iosArm64, iosSimulatorArm64, iosX64, macosArm64, tvosArm64, tvosSimulatorArm64, linuxX64, linuxArm64, mingwX64]
+
+plugins:
+  abi:
+    enabled: true
+    apiDir: ../api
+  detekt:
+    enabled: true
+    configFile: detekt/detekt.yml
+    buildUponDefaultConfig: true
+  dokka:
+    enabled: true
+  kover:
+    enabled: true
+  # The generators emit the fixtures already formatted.
+  lint:
+    enabled: true
+    licenseHeader: ../config/license-header.txt
+    excludes: [ReferenceFixtures.kt, E2EFixtures.kt]
+
+settings:
+  kotlin:
+    version: 2.5.0
+    explicitApi: strict
+    allWarningsAsErrors: true
+    progressiveMode: true
+  jvm:
+    # JDK 21's C2 vectorizer crashes compiling smoothEarthHeights once it runs hot (Temurin and JBR alike);
+    # 25 does not. The JDK only builds and runs the tests: the release below fixes what consumers get.
+    jdk:
+      version: 25
+      distributions: [jetbrains]
+    # The release fixes the JDK API as well as the bytecode: built on a newer JDK, a call to a 22+ method
+    # would compile, publish and fail on a consumer's 21.
+    release: 21
+  publishing:
+    enabled: true
+    group: org.meshtastic
+    artifactId: kp1812
+    # Placeholder: CI sets the real version from the release tag with scripts/set-version.sh.
+    version: 0.0.0-SNAPSHOT
+    signArtifacts: true
+    publishSources: true
+    mavenCentral:
+      enabled: true
+      publishingMode: manual
+    pom:
+      name: kp1812
+      description: Recommendation ITU-R P.1812 terrestrial point-to-area propagation prediction, in pure Kotlin Multiplatform.
+      url: https://github.com/meshtastic/kp1812
+      licenses:
+        - name: GNU General Public License v3.0 or later
+          url: https://www.gnu.org/licenses/gpl-3.0.txt
+      developers:
+        - id: meshtastic
+          name: Meshtastic
+          url: https://github.com/meshtastic
+      scm:
+        url: https://github.com/meshtastic/kp1812
+        connection: scm:git:git://github.com/meshtastic/kp1812.git
+        developerConnection: scm:git:ssh://git@github.com/meshtastic/kp1812.git
+
+# The Apple klibs keep the KDoc, so scripts/apple-retag.sh exports it into the XCFramework headers.
+settings@apple:
+  kotlin:
+    freeCompilerArgs: [-Xexport-kdoc]
+
+# The release stages artifacts here, then checks them before publishing to Central.
+repositories:
+  - url: mavenLocal
+    publish: true

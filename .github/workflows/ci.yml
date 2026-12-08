@@ -6,6 +6,8 @@ on:
   pull_request:
     branches: [main]
   merge_group:
+  # A manual run also saves the Toolchain caches; pull request runs only restore them.
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -14,9 +16,13 @@ concurrency:
 permissions:
   contents: read
 
+# The ./kotlin wrapper provisions the Toolchain and its own JDK; the setup action points its caches at one
+# directory and restores them with ~/.konan.
+
+# The job names are the checks the main ruleset requires; rename one only together with the ruleset.
 jobs:
-  # Quality gates that only need a JVM. Split out so a formatting slip fails in
-  # seconds rather than after the multiplatform matrix.
+  # Quality gates that only need a JVM. Split out so a formatting slip fails in seconds rather than after the
+  # multiplatform build.
   static:
     name: Quality gate (spotless, detekt)
     runs-on: ubuntu-latest
@@ -24,83 +30,116 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
         with:
-          distribution: temurin
-          java-version: 25
+          konan: false # JVM only
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+      # plugins/ is vendored from meshtastic/toolchain-plugins: change a plugin there, then re-run the sync.
+      - name: Vendored plugins match the lock and upstream
+        run: scripts/sync-toolchain-plugins.sh --verify
 
-      - name: Spotless & detekt
-        run: ./gradlew spotlessCheck detekt --stacktrace
+      # lint also refuses test names Kotlin/Native rejects (commas, parentheses).
+      - name: ktlint, license headers and detekt
+        run: ./kotlin check lint detekt -m kp1812
 
-  # Cross-compiling a target is not testing it. Every target listed here EXECUTES the
-  # conformance suite against the ITU reference fixtures on its own host; none is
-  # merely built. That is why this is three runners and not one: Linux runs the
-  # JVM/JS/Wasm/linuxX64 binaries, macOS the Apple simulators, Windows the mingw one.
-  test:
-    name: Tests (${{ matrix.name }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: "Linux: JVM, JS, Wasm, linuxX64"
-            os: ubuntu-latest
-            tasks: jvmTest jsNodeTest wasmJsNodeTest wasmWasiNodeTest linuxX64Test
-          - name: "macOS: macosArm64, iosSimulatorArm64, tvosSimulatorArm64"
-            os: macos-latest
-            tasks: macosArm64Test iosSimulatorArm64Test tvosSimulatorArm64Test
-          - name: "Windows: mingwX64"
-            os: windows-latest
-            tasks: mingwX64Test
-    runs-on: ${{ matrix.os }}
+  # Cross-compiling a target is not testing it. Every target listed here EXECUTES the conformance suite against
+  # the ITU reference fixtures on its own host. The Toolchain has no test runner for js or wasmWasi, and its tvOS
+  # simulator run aborts, so those three are compiled but not run (the job names predate that).
+  linux:
+    name: "Tests (Linux: JVM, JS, Wasm, linuxX64)"
+    runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 25
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+      - name: Build every module
+        run: ./kotlin build
 
-      - name: Cache Konan (Kotlin/Native toolchain)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            konan-${{ runner.os }}-
-
-      - name: Run the target tests
-        run: ./gradlew ${{ matrix.tasks }} --stacktrace
-        shell: bash
-
-      # Mac Catalyst and visionOS ship as iOS slices relabeled by scripts/apple-retag.sh, so
-      # the suite runs relabeled the same way. The job keeps its name, which release.yml
-      # requires.
-      - name: Run the tests as Mac Catalyst and visionOS
-        if: runner.os == 'macOS'
+      # Kover instruments JVM bytecode only: this is NOT multiplatform coverage, and the Codecov status is
+      # informational. --jvm-args reaches only the JVM tests.
+      - name: Kover agent
         run: |
-          ./gradlew linkDebugTestIosArm64 linkDebugTestIosX64 linkDebugTestIosSimulatorArm64 --stacktrace
-          scripts/apple-retag.sh test
+          # shellcheck disable=SC1010 # `do` is the Toolchain's command for plugin commands
+          ./kotlin do koverAgent -m kp1812
 
-  # The klib ABI dump covers the 12 non-JVM targets. Apple targets build nowhere but
-  # macOS, so the authoritative check runs there; release.yml requires this job and
-  # the macOS tests to be green on the commit it releases.
+      - name: Tests (JVM with Kover, Wasm, linuxX64)
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
+        with:
+          title: "Linux: JVM, Wasm, linuxX64"
+          args: -m kp1812 -p jvm -p wasmJs -p linuxX64 --jvm-args="$(cat build/kover/kp1812.jvm-args)"
+
+      # A JVM crash names the method being compiled only in its error file.
+      - name: Upload JVM crash reports
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: hs-err-linux
+          path: "**/hs_err_pid*.log"
+          if-no-files-found: ignore
+
+      - name: Coverage report (Kover XML)
+        run: |
+          # shellcheck disable=SC1010 # `do` is the Toolchain's command for plugin commands
+          ./kotlin do koverReport -m kp1812
+
+      - name: Upload coverage to Codecov
+        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        with:
+          files: build/kover/kp1812.xml
+          fail_ci_if_error: false
+          token: ${{ secrets.CODECOV_TOKEN }}
+
+  macos:
+    name: "Tests (macOS: macosArm64, iosSimulatorArm64, tvosSimulatorArm64)"
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
+
+      # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
+      - name: Build every module
+        run: ./kotlin build
+
+      - name: Tests (macOS, iOS simulator)
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
+        with:
+          title: "macOS: macosArm64, iosSimulatorArm64"
+          args: -m kp1812 -p macosArm64 -p iosSimulatorArm64
+
+      # Mac Catalyst and visionOS ship as iOS slices relabeled by scripts/apple-retag.sh, so the suite runs
+      # relabeled the same way.
+      - name: Run the tests as Mac Catalyst and visionOS
+        run: scripts/apple-retag.sh test
+
+      # The SwiftPM package is what Swift consumers take; building it here keeps a broken link out of a release.
+      - name: Build the XCFramework
+        run: scripts/apple-retag.sh xcframework build/swift-package/Kp1812.xcframework
+
+  windows:
+    name: "Tests (Windows: mingwX64)"
+    runs-on: windows-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
+
+      - name: Tests (mingwX64)
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-test@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
+        with:
+          title: "Windows: mingwX64"
+          args: -m kp1812 -p mingwX64
+
+  # The klib ABI dump covers the 12 non-JVM targets. The Toolchain builds Apple targets only on macOS, so the
+  # check runs there; release.yml requires this job and the macOS tests to be green on the commit it releases.
   api:
     name: ABI check (all targets, macOS)
     runs-on: macos-latest
@@ -108,58 +147,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 25
+      - name: Kotlin Toolchain setup
+        uses: jamesarich/meshtastic-dotgithub/actions/kotlin-toolchain-setup@a5aaa2c4e6280f2edbbcae9af69a67c51e6e5cc7 # until meshtastic/.github merges it
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
+      - name: Build every module
+        run: ./kotlin build
 
-      - name: Cache Konan (Kotlin/Native toolchain)
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: ~/.konan
-          key: konan-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
-          restore-keys: |
-            konan-${{ runner.os }}-
-
-      - name: checkKotlinAbi
-        run: ./gradlew checkKotlinAbi --stacktrace
-
-  coverage:
-    name: Coverage (Kover -> Codecov)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Setup JDK
-        # The launcher JDK. The daemon itself is pinned to 21 by
-        # gradle/gradle-daemon-jvm.properties and resolved by foojay.
-        uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6 # v6.0.1
-        with:
-          distribution: temurin
-          java-version: 25
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
-        with:
-          develocity-access-key: ${{ secrets.DEVELOCITY_ACCESS_KEY }}
-
-      # Kover instruments JVM bytecode only. This is NOT multiplatform coverage and
-      # is not advertised as such; the Codecov status is informational.
-      - name: Coverage report (Kover XML)
-        run: ./gradlew koverXmlReport --stacktrace
-
-      - name: Upload coverage to Codecov
-        uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
-        with:
-          files: build/reports/kover/report.xml
-          fail_ci_if_error: false
-          token: ${{ secrets.CODECOV_TOKEN }}
+      - name: API check
+        run: ./kotlin check abi -m kp1812
