@@ -115,8 +115,8 @@ then `./kotlin do koverReport -m kp1812` writes `build/kover/kp1812.xml`.
 Maven Central via `./kotlin publish mavenCentral` (`org.meshtastic:kp1812`). The
 committed version is the placeholder `0.0.0-SNAPSHOT`; the release tag is the
 only version source, and `scripts/set-version.sh` writes it into
-`kp1812/module.yaml` in CI. A release is a merged release PR plus a dispatch of
-`release.yml`; see `RELEASING.md`. Record a
+`kp1812/module.yaml` in CI. Merging a release PR starts `release.yml`; a
+dispatch is only for a retry or a dry run. See `RELEASING.md`. Record a
 changelog entry as a `changelog.d/<name>.<section>.md` fragment (format in
 `changelog.d/README.md`); never edit `CHANGELOG.md` in a PR. Cut sections with
 `scripts/changelog.sh`, never by re-rendering the file.
@@ -129,7 +129,7 @@ changelog entry as a `changelog.d/<name>.<section>.md` fragment (format in
 - Every source file carries the license header from
   `config/license-header.txt`; `./kotlin do lintFormat` stamps it and
   `./kotlin check lint` checks it.
-- A change a consumer can notice gets a `CHANGELOG.md` entry under
-  `## [Unreleased]`. Anything that moves an `api/*.api` dump always does, under
-  `### Breaking` if the consumer has to change code rather than recompile.
+- A change a consumer can notice gets a `changelog.d` fragment. Anything that
+  moves an `api/*.api` dump always does, in the `breaking` section if the
+  consumer has to change code rather than recompile.
 - Don't auto-commit. Stage changes and describe what you did.

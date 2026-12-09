@@ -55,8 +55,8 @@ refuses to dump without them. Commit both `api/kp1812.api` and `api/kp1812.klib.
 - `CHANGELOG.md` is hand-written and nothing generates it.
   `scripts/changelog.sh check` validates the fragments in CI and `preview` shows
   what the next release folds in. At release `scripts/changelog.sh cut` folds
-  them into Unreleased and cuts it without re-rendering the file, and that
-  section is the GitHub Release body verbatim.
+  them into Unreleased and cuts it without re-rendering the file, and the
+  GitHub Release body carries that section verbatim after the library summary.
 - Releases are cut from `main` following [RELEASING.md](RELEASING.md), so don't
   bump versions in a feature PR.
 
