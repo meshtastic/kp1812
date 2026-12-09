@@ -23,23 +23,21 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
 
 ## Cutting a release
 
-1. Pick `X.Y.Z` (SemVer; before 1.0 a minor may break).
-2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That folds the
-   `changelog.d/` fragments into `## [Unreleased]` and moves it under a dated `## [X.Y.Z]` heading and updates the compare
-   links, touching nothing else. It refuses an empty Unreleased. No committed
-   file holds the version: `kp1812/module.yaml` carries the placeholder
-   `0.0.0-SNAPSHOT`, and `scripts/set-version.sh` writes the version from the
-   `vX.Y.Z` tag with `git describe`; anywhere off a release tag it is the next
-   patch as a `-SNAPSHOT`.
-3. If the public API changed, regenerate the dump **on macOS** (`./kotlin build`,
-   then `./kotlin do updateAbi -m kp1812`) and commit
-   both `api/kp1812.api` and `api/kp1812.klib.api`.
-4. Commit `chore(release): X.Y.Z` (signed off), open the PR and merge it.
-5. `gh workflow run release.yml --repo meshtastic/kp1812 -f version=X.Y.Z`. Add
-   `-f dry_run=true` to run every gate and build everything without tagging,
-   publishing or uploading; a dry run may start from any branch. Pushing a
-   `vX.Y.Z` tag on `main` runs the same workflow. Dispatch right after the merge:
-   the green-CI gate waits for the macOS checks on that commit.
+1. `gh workflow run prepare-release.yml --repo meshtastic/kp1812` opens or updates the `chore(release): X.Y.Z` PR.
+   It infers `X.Y.Z` from `changelog.d/`: Breaking or Removed entries bump for a break, Added or
+   Deprecated for a feature, anything else a patch, and before 1.0 a break bumps the minor. The API
+   dumps changed since the last tag are a floor, so a removed declaration always bumps for a break.
+   `-f version=X.Y.Z` overrides it. It runs `scripts/changelog.sh cut X.Y.Z` and pushes
+   branch `release/next`. No committed file holds the version: `scripts/set-version.sh` reads it from the tag at build time.
+2. Review the PR: its changelog section is the GitHub Release body, verbatim.
+3. Merge it. `release.yml` runs on the `CHANGELOG.md` change: it waits for green CI on the merge
+   commit, runs every gate, uploads to Central, then tags and makes the GitHub Release. Release the
+   deployment in the Central Portal once the workflow is green.
+
+Dispatching `release.yml` retries a release (`version` defaults to the newest in `CHANGELOG.md`);
+`-f dry_run=true` runs every gate from any branch and tags, publishes and releases nothing. Pushing a
+`vX.Y.Z` tag on `main` runs the same workflow. A PR opened without the release GitHub App starts no
+checks: close and reopen it.
 
 ## What the workflow checks, in order
 
