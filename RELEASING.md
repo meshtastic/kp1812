@@ -23,25 +23,27 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
 
 ## Cutting a release
 
-1. Pick `X.Y.Z` (SemVer; before 1.0 a minor may break).
-2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That moves
-   `## [Unreleased]` under a dated `## [X.Y.Z]` heading and updates the compare
-   links, touching nothing else. It refuses an empty Unreleased. No committed
-   file holds the version: `kp1812/module.yaml` carries the placeholder
-   `0.0.0-SNAPSHOT`, and `scripts/set-version.sh` writes the version from the
-   `vX.Y.Z` tag with `git describe`; anywhere off a release tag it is the next
-   patch as a `-SNAPSHOT`.
-3. If the public API changed, regenerate the dump **on macOS** (`./kotlin build`,
-   then `./kotlin do updateAbi -m kp1812`) and commit
-   both `api/kp1812.api` and `api/kp1812.klib.api`.
-4. Commit `chore(release): X.Y.Z` (signed off), open the PR and merge it.
-5. `gh workflow run release.yml --repo meshtastic/kp1812 -f version=X.Y.Z`. Add
-   `-f dry_run=true` to run every gate and build everything without tagging,
-   publishing or uploading; a dry run may start from any branch. Pushing a
-   `vX.Y.Z` tag on `main` runs the same workflow. Dispatch right after the merge:
-   the green-CI gate waits for the macOS checks on that commit.
+1. `gh workflow run prepare-release.yml --repo meshtastic/kp1812` opens or updates the `chore(release): X.Y.Z` PR.
+   It infers `X.Y.Z` from `changelog.d/`: Breaking or Removed entries bump for a break, Added or
+   Deprecated for a feature, anything else a patch, and before 1.0 a break bumps the minor. The API
+   dumps changed since the last tag are a floor, so a removed declaration always bumps for a break.
+   `-f version=X.Y.Z` overrides it. It runs `scripts/changelog.sh cut X.Y.Z` and pushes
+   branch `release/next`. No committed file holds the version: `scripts/set-version.sh` reads it from the tag at build time.
+2. Review the PR: its changelog section is the GitHub Release body, verbatim.
+3. Merge it. `release.yml` runs on the `CHANGELOG.md` change: it waits for green CI on the merge
+   commit, runs every gate, uploads to Central, checks the upload is the checked bundle, publishes it, then
+   tags and makes the GitHub Release. No Portal click.
+
+Dispatching `release.yml` retries a release (`version` defaults to the newest in `CHANGELOG.md`);
+`-f dry_run=true` runs every gate from any branch and tags, publishes and releases nothing. Pushing a
+`vX.Y.Z` tag on `main` runs the same workflow. A PR opened without the release GitHub App starts no
+checks: close and reopen it.
 
 ## What the workflow checks, in order
+
+Each gate is a command of `release-checks.sh` from the
+[`kotlin-toolchain-release`](https://github.com/meshtastic/.github/tree/master/actions/kotlin-toolchain-release)
+action, which a maintainer can also run from a shell.
 
 1. The commit is on `main` (skipped for a dry run).
 2. Any existing `vX.Y.Z` tag points at this commit. The workflow then tags the
@@ -50,27 +52,38 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
    every gate.
 3. `scripts/changelog.sh notes X.Y.Z` finds a non-empty section. It becomes the
    GitHub Release body verbatim.
-4. The two macOS CI jobs passed on this commit (`scripts/release-checks.sh
-   green-ci`): the Apple test binaries and the full klib ABI check. The workflow
+4. Every check the `main` ruleset requires and the two macOS CI jobs passed on
+   this commit (`green-ci`): the Apple test binaries and the full klib ABI check. The workflow
    runs on macOS, because the Toolchain builds Apple targets only there.
 5. `./kotlin build`, the JVM, Wasm and macOS tests and the ABI check, then
    `./kotlin publish mavenLocal` into `$MAVEN_LOCAL`. The Toolchain never signs
    a Maven Local publication, so the staged copy is unsigned; the Central upload
    is signed.
 6. No staged POM or Gradle module file depends on a `-SNAPSHOT`
-   (`scripts/release-checks.sh no-snapshots`). Central rejects that only after
-   upload.
+   (`no-snapshots`). Central rejects that only after upload.
 7. The wasm artifacts are staged as `kp1812-wasm-js` and `kp1812-wasm-wasi`
-   (`scripts/release-checks.sh wasm-ids`). Toolchains before 0.15.0 stage
+   (`wasm-ids`). Toolchains before 0.15.0 stage
    `kp1812-wasmjs` and `kp1812-wasmwasi`, which the gate refuses.
-8. If `X.Y.Z` is already on `repo1.maven.org` the publish is skipped, so a
-   re-run is safe.
+8. The Central bundle (`./kotlin task :kp1812:prepareMavenCentralBundle`) holds
+   exactly the staged files, byte for byte apart from signatures and checksums
+   (`bundle`), so the attested files are the uploaded ones.
 
-Then it builds the XCFramework and the Swift package, attests every staged
-artifact and the zip, pushes the annotated `vX.Y.Z` tag if it is missing, runs
-`./kotlin publish mavenCentral` and creates or updates the GitHub Release. The
-module sets `publishingMode: manual`, so the upload waits in the Central Portal
-until someone releases it there.
+Then it builds the XCFramework and the Swift package and attests every staged
+artifact and the zip. Unless `X.Y.Z` is already on `repo1.maven.org` or its
+GitHub Release exists (`uploaded`), it runs `./kotlin publish mavenCentral` and
+checks the uploaded bundle against the checked one. Only after the upload does
+it push the annotated `vX.Y.Z` tag and create the GitHub Release, which marks
+the upload for a re-run while repo1 catches up (the upload stops at VALIDATED and
+the workflow publishes it once it matches the checked bundle). If a step after the upload fails, the job
+names the deployment: once repo1 serves the version, a re-run skips the upload
+and finishes the tag and Release. If a deployment failed in the Portal after the
+GitHub Release exists, re-run with `-f force_upload=true`.
+
+A dry run signs with a throwaway key and runs the real `./kotlin publish
+mavenCentral` against a local stand-in for the Portal (`rehearse`). It runs
+every gate, then fails listing each one a real release would have stopped at.
+Green CI is the exception: the resolve job checks it first, and a dry run on a
+commit without it stops there.
 
 ## XCFramework and Swift package
 

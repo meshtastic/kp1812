@@ -99,6 +99,9 @@ scripts/apple-retag.sh test                               # macOS host, after ./
 scripts/apple-retag.sh xcframework build/Kp1812.xcframework  # macOS host, after ./kotlin build
 scripts/swift-package.sh <ZIP_URL>                        # SwiftPM zip and Package.swift
 scripts/changelog.sh notes X.Y.Z                          # what a release says
+scripts/changelog.sh check                                # validate changelog.d fragments
+scripts/changelog.sh preview                              # [Unreleased] as the cut will fold it
+scripts/changelog.sh fold                                 # apply the fragments to CHANGELOG.md
 ```
 
 `<ZIP_URL>` is the URL the zip will be served from. The `lint` plugin
@@ -112,9 +115,11 @@ then `./kotlin do koverReport -m kp1812` writes `build/kover/kp1812.xml`.
 Maven Central via `./kotlin publish mavenCentral` (`org.meshtastic:kp1812`). The
 committed version is the placeholder `0.0.0-SNAPSHOT`; the release tag is the
 only version source, and `scripts/set-version.sh` writes it into
-`kp1812/module.yaml` in CI. A release is a merged release PR plus a dispatch of
-`release.yml`; see `RELEASING.md`. Cut
-changelog sections with `scripts/changelog.sh`, never by re-rendering the file.
+`kp1812/module.yaml` in CI. Merging a release PR starts `release.yml`; a
+dispatch is only for a retry or a dry run. See `RELEASING.md`. Record a
+changelog entry as a `changelog.d/<name>.<section>.md` fragment (format in
+`changelog.d/README.md`); never edit `CHANGELOG.md` in a PR. Cut sections with
+`scripts/changelog.sh`, never by re-rendering the file.
 
 ## Conventions
 
@@ -124,7 +129,7 @@ changelog sections with `scripts/changelog.sh`, never by re-rendering the file.
 - Every source file carries the license header from
   `config/license-header.txt`; `./kotlin do lintFormat` stamps it and
   `./kotlin check lint` checks it.
-- A change a consumer can notice gets a `CHANGELOG.md` entry under
-  `## [Unreleased]`. Anything that moves an `api/*.api` dump always does, under
-  `### Breaking` if the consumer has to change code rather than recompile.
+- A change a consumer can notice gets a `changelog.d` fragment. Anything that
+  moves an `api/*.api` dump always does, in the `breaking` section if the
+  consumer has to change code rather than recompile.
 - Don't auto-commit. Stage changes and describe what you did.
