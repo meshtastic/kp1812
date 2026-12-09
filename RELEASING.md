@@ -31,8 +31,8 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
    branch `release/next`. No committed file holds the version: `scripts/set-version.sh` reads it from the tag at build time.
 2. Review the PR: its changelog section is the GitHub Release body, verbatim.
 3. Merge it. `release.yml` runs on the `CHANGELOG.md` change: it waits for green CI on the merge
-   commit, runs every gate, uploads to Central, then tags and makes the GitHub Release. Release the
-   deployment in the Central Portal once the workflow is green.
+   commit, runs every gate, publishes to Maven Central (`publishingMode: auto`), then tags and makes
+   the GitHub Release.
 
 Dispatching `release.yml` retries a release (`version` defaults to the newest in `CHANGELOG.md`);
 `-f dry_run=true` runs every gate from any branch and tags, publishes and releases nothing. Pushing a
@@ -40,8 +40,8 @@ Dispatching `release.yml` retries a release (`version` defaults to the newest in
 checks: close and reopen it.
 
 The daily Maven Central probe (`central-probe.yml`) fails while a GitHub Release from the last two weeks
-is still not on repo1 six hours after it was made: release its deployment in the Portal, or dispatch
-`release.yml` with `force_upload=true` if it was dropped.
+is still not on repo1 six hours after it was made: check its deployment in the Central Portal, and
+dispatch `release.yml` with `force_upload=true` if it failed or was dropped.
 
 ## What the workflow checks, in order
 
@@ -77,10 +77,11 @@ artifact and the zip. Unless `X.Y.Z` is already on `repo1.maven.org` or its
 GitHub Release exists (`uploaded`), it runs `./kotlin publish mavenCentral` and
 checks the uploaded bundle against the checked one. Only after the upload does
 it push the annotated `vX.Y.Z` tag and create the GitHub Release, which marks
-the upload for a re-run while it waits in the Portal (`publishingMode: manual`).
-If a step after the upload fails, the job names the deployment: drop it in the
-Portal before re-running, or the re-run uploads a second one. If a deployment
-is dropped after the GitHub Release exists, re-run with `-f force_upload=true`.
+the upload for a re-run while repo1 catches up (`publishingMode: auto` publishes
+once Central validates the upload). If a step after the upload fails, the job
+names the deployment: once repo1 serves the version, a re-run skips the upload
+and finishes the tag and Release. If a deployment failed in the Portal after the
+GitHub Release exists, re-run with `-f force_upload=true`.
 
 A dry run signs with a throwaway key and runs the real `./kotlin publish
 mavenCentral` against a local stand-in for the Portal (`rehearse`). It runs
