@@ -25,7 +25,7 @@ Fill out the following sections, and delete any that don't apply.
 - [ ] If this changes the public API, I ran `./kotlin do updateAbi -m kp1812` **on macOS** after `./kotlin build` and committed the regenerated `api/` dumps.
 - [ ] If this changes what the model computes, `ReferenceConformanceTest` and `EndToEndTest` still pass, and I did **not** hand-edit a generated fixture.
 - [ ] If this regenerates the fixtures, it bumps `PY1812_COMMIT` in `scripts/p1812_ref.py` in the same PR and says why.
-- [ ] A consumer-visible change has a `CHANGELOG.md` entry under `## [Unreleased]`.
+- [ ] A consumer-visible change has a `changelog.d/` fragment, and `CHANGELOG.md` is untouched.
 
 ## How was this verified?
 

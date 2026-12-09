@@ -44,14 +44,19 @@ refuses to dump without them. Commit both `api/kp1812.api` and `api/kp1812.klib.
 - Conventional Commits, imperative mood, with a body that says what and why.
   ktlint and detekt gate CI, and `.editorconfig` is the single source of
   style.
-- A change a consumer can notice gets a `CHANGELOG.md` entry under
-  `## [Unreleased]`: a new or changed public API, a behavior change, or a fix to
-  something they could have hit. Anything that moves an `api/*.api` dump always
-  needs one, under `### Breaking` if the consumer has to change code rather than
-  recompile. Refactors and test-only changes need none.
-- `CHANGELOG.md` is hand-written and nothing generates it. At release
-  `scripts/changelog.sh` cuts the Unreleased section without re-rendering the
-  file, and that section is the GitHub Release body verbatim.
+- A change a consumer can notice adds a `changelog.d/<name>.<section>.md`
+  fragment and never edits `CHANGELOG.md`: a new or changed public API, a
+  behavior change, or a fix to something they could have hit. `<name>` is the PR
+  number or a short slug and `<section>` is `breaking`, `added`, `changed`,
+  `deprecated`, `removed`, `fixed` or `security`; `changelog.d/README.md` has the
+  format. Anything that moves an `api/*.api` dump always needs one, `breaking` if
+  the consumer has to change code rather than recompile. Refactors and test-only
+  changes need none.
+- `CHANGELOG.md` is hand-written and nothing generates it.
+  `scripts/changelog.sh check` validates the fragments in CI and `preview` shows
+  what the next release folds in. At release `scripts/changelog.sh cut` folds
+  them into Unreleased and cuts it without re-rendering the file, and that
+  section is the GitHub Release body verbatim.
 - Releases are cut from `main` following [RELEASING.md](RELEASING.md), so don't
   bump versions in a feature PR.
 

@@ -24,8 +24,8 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
 ## Cutting a release
 
 1. Pick `X.Y.Z` (SemVer; before 1.0 a minor may break).
-2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That moves
-   `## [Unreleased]` under a dated `## [X.Y.Z]` heading and updates the compare
+2. On a branch, run `scripts/changelog.sh cut X.Y.Z`. That folds the
+   `changelog.d/` fragments into `## [Unreleased]` and moves it under a dated `## [X.Y.Z]` heading and updates the compare
    links, touching nothing else. It refuses an empty Unreleased. No committed
    file holds the version: `kp1812/module.yaml` carries the placeholder
    `0.0.0-SNAPSHOT`, and `scripts/set-version.sh` writes the version from the
