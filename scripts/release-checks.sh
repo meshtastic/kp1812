@@ -9,7 +9,7 @@
 #       depends on a -SNAPSHOT. Maven Central rejects such a release only after the tag is already out.
 #   scripts/release-checks.sh wasm-ids <version>
 #       Fail unless $MAVEN_LOCAL stages kp1812-wasm-js and kp1812-wasm-wasi for <version>, the ids consumers
-#       resolve. Kotlin Toolchain 0.14.1 stages kp1812-wasmjs and kp1812-wasmwasi instead.
+#       resolve. Toolchains before 0.15.0 stage kp1812-wasmjs and kp1812-wasmwasi instead.
 set -euo pipefail
 
 die() {

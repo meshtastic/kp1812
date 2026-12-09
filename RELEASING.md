@@ -61,9 +61,8 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
    (`scripts/release-checks.sh no-snapshots`). Central rejects that only after
    upload.
 7. The wasm artifacts are staged as `kp1812-wasm-js` and `kp1812-wasm-wasi`
-   (`scripts/release-checks.sh wasm-ids`). Toolchain 0.14.1 stages
-   `kp1812-wasmjs` and `kp1812-wasmwasi`, so the gate refuses every release
-   until a Toolchain with the fix (0.15.0) is in the wrapper.
+   (`scripts/release-checks.sh wasm-ids`). Toolchains before 0.15.0 stage
+   `kp1812-wasmjs` and `kp1812-wasmwasi`, which the gate refuses.
 8. If `X.Y.Z` is already on `repo1.maven.org` the publish is skipped, so a
    re-run is safe.
 
