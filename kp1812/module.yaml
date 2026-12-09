@@ -46,7 +46,7 @@ settings:
     publishSources: true
     mavenCentral:
       enabled: true
-      publishingMode: auto
+      publishingMode: manual
     pom:
       name: kp1812
       description: Recommendation ITU-R P.1812 terrestrial point-to-area propagation prediction, in pure Kotlin Multiplatform.
