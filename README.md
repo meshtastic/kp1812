@@ -46,8 +46,8 @@ runtime dependencies.
 implementation("org.meshtastic:kp1812:<version>")
 ```
 
-Android consumes the `jvm` artifact. There's no Android target, which keeps the
-Android Gradle Plugin and the Android SDK out of the build.
+Android consumes the `jvm` artifact. There's no Android target, so building the
+library needs no Android SDK.
 
 Swift takes a static `Kp1812.xcframework` through Swift Package Manager
 (SwiftPM). Each GitHub release attaches `Kp1812.xcframework.zip` and a

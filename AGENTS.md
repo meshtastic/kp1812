@@ -42,7 +42,7 @@ than against goldens this project generated for itself.
   `--verify` fails on a local edit.
 
 The build is the [Kotlin Toolchain](https://github.com/JetBrains/kotlin-toolchain)
-(`./kotlin`, not Gradle): `project.yaml` lists the modules and
+(`./kotlin`): `project.yaml` lists the modules and
 `kp1812/module.yaml` is the library. The `./kotlin` wrapper provisions the
 Toolchain and its own JDK, so the machine's JDK doesn't matter. The library is
 a single module: one small model, no BOM.
