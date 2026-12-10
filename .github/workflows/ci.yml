@@ -96,8 +96,10 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
+  # Also runs the klib ABI check, which covers the 12 non-JVM targets and needs the Apple klibs only macOS builds.
+  # release.yml requires this job green on the commit it releases.
   macos:
-    name: "Tests (macOS: macosArm64, iosSimulatorArm64, tvosSimulatorArm64)"
+    name: "Tests and ABI check (macOS)"
     runs-on: macos-latest
     steps:
       - name: Checkout
@@ -106,9 +108,12 @@ jobs:
       - name: Kotlin Toolchain setup
         uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
 
-      # Builds every Apple klib and links the iOS test binaries the retagged run below uses.
+      # Builds every klib and links the iOS test binaries the retagged run below uses.
       - name: Build every module
         run: ./kotlin build
+
+      - name: ABI check
+        run: ./kotlin check abi -m kp1812
 
       - name: Tests (macOS, iOS simulator)
         uses: meshtastic/.github/actions/kotlin-toolchain-test@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
@@ -118,11 +123,18 @@ jobs:
 
       # Mac Catalyst and visionOS ship as iOS slices relabeled by scripts/apple-retag.sh, so the suite runs
       # relabeled the same way.
-      - name: Run the tests as Mac Catalyst and visionOS
-        run: scripts/apple-retag.sh test
+      - name: Run the tests as Mac Catalyst
+        run: scripts/apple-retag.sh test catalyst
 
-      # The SwiftPM package is what Swift consumers take; building it here keeps a broken link out of a release.
+      # A visionOS simulator boot takes minutes, so pull requests skip it and the merge queue runs it.
+      - name: Run the tests on a visionOS simulator
+        if: github.event_name != 'pull_request'
+        run: scripts/apple-retag.sh test visionos
+
+      # The SwiftPM package is what Swift consumers take. Its six framework links run in the merge queue and
+      # on main, so a broken link never reaches a release; pull requests skip them.
       - name: Build the XCFramework
+        if: github.event_name != 'pull_request'
         run: scripts/apple-retag.sh xcframework build/swift-package/Kp1812.xcframework
 
   windows:
@@ -140,21 +152,3 @@ jobs:
         with:
           title: "Windows: mingwX64"
           args: -m kp1812 -p mingwX64
-
-  # The klib ABI dump covers the 12 non-JVM targets. The Toolchain builds Apple targets only on macOS, so the
-  # check runs there; release.yml requires this job and the macOS tests to be green on the commit it releases.
-  api:
-    name: ABI check (all targets, macOS)
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - name: Kotlin Toolchain setup
-        uses: meshtastic/.github/actions/kotlin-toolchain-setup@7f368d62b3d89ec78718d46c3fac8ebcf9fc3fd7 # master
-
-      - name: Build every module
-        run: ./kotlin build
-
-      - name: API check
-        run: ./kotlin check abi -m kp1812
