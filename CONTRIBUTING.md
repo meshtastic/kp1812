@@ -12,7 +12,8 @@ Cross-compiling a target isn't testing it. A passing JVM test run says nothing
 about Kotlin/Native or Wasm. The Kotlin Toolchain has no test runner for js or
 wasmWasi and its tvOS simulator run aborts, so CI runs the suites on `jvm`,
 `wasmJs`, `linuxX64`, `macosArm64`, `iosSimulatorArm64` and `mingwX64`, plus the
-relabeled Catalyst and visionOS binaries.
+relabeled Catalyst binaries. The visionOS run and the XCFramework build happen in the
+merge queue and on `main`, not on pull requests.
 
 ## Environment
 

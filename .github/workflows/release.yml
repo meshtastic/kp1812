@@ -144,8 +144,7 @@ jobs:
           GREEN_CI_TIMEOUT: 7200
         run: |
           "$RELEASE_CHECKS" green-ci "${{ steps.version.outputs.sha }}" \
-            "Tests (macOS: macosArm64, iosSimulatorArm64, tvosSimulatorArm64)" \
-            "ABI check (all targets, macOS)"
+            "Tests and ABI check (macOS)"
 
   release:
     name: Gate, publish to Maven Central & release

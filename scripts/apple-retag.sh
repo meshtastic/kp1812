@@ -12,9 +12,10 @@
 #       macOS, tvOS and the tvOS simulator, plus Mac Catalyst (arm64, x86_64), visionOS and the visionOS
 #       simulator relabeled from iOS.
 #
-#   scripts/apple-retag.sh test
+#   scripts/apple-retag.sh test [catalyst|visionos]
 #       After `./kotlin build` on macOS, which links the iOS test binaries. Runs the conformance suite as Mac
-#       Catalyst arm64, Mac Catalyst x86_64 under Rosetta, and on a visionOS simulator.
+#       Catalyst arm64, Mac Catalyst x86_64 under Rosetta, and on a visionOS simulator; an argument runs only
+#       that half.
 #
 # KONANC overrides the konanc the script finds in the Toolchain's shared cache.
 set -euo pipefail
@@ -159,10 +160,12 @@ run_retagged() {
   rm -rf "$work"
 }
 
-test_retagged() {
+test_catalyst() {
   run_retagged "$tasks/_kp1812_linkIosArm64TestDebug/kp1812_test.kexe" "$CATALYST" "$CATALYST_MIN" "Mac Catalyst arm64"
   run_retagged "$tasks/_kp1812_linkIosX64TestDebug/kp1812_test.kexe" "$CATALYST" "$CATALYST_MIN" "Mac Catalyst x86_64" /usr/bin/arch -x86_64
+}
 
+test_visionos() {
   local udid booted
   udid=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -179,6 +182,13 @@ print(next((d["udid"] for runtime, ds in sorted(devices.items()) if "xrOS" in ru
 
 case ${1:-} in
   xcframework) xcframework "${2:-}" ;;
-  test) test_retagged ;;
-  *) echo "usage: scripts/apple-retag.sh xcframework <out.xcframework> | test" >&2; exit 2 ;;
+  test)
+    case ${2:-} in
+      "") test_catalyst; test_visionos ;;
+      catalyst) test_catalyst ;;
+      visionos) test_visionos ;;
+      *) echo "usage: scripts/apple-retag.sh test [catalyst|visionos]" >&2; exit 2 ;;
+    esac
+    ;;
+  *) echo "usage: scripts/apple-retag.sh xcframework <out.xcframework> | test [catalyst|visionos]" >&2; exit 2 ;;
 esac
