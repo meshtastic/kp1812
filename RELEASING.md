@@ -37,7 +37,7 @@ Export the key with `gpg --pinentry-mode loopback --armor --export-secret-keys
 Dispatching `release.yml` retries a release (`version` defaults to the newest in `CHANGELOG.md`);
 `-f dry_run=true` runs every gate from any branch and tags, publishes and releases nothing. Pushing a
 `vX.Y.Z` tag on `main` runs the same workflow. A PR opened without the release GitHub App starts no
-checks: close and reopen it.
+workflows, so `prepare-release.yml` dispatches `ci.yml` on `release/next` itself.
 
 ## What the workflow checks, in order
 
