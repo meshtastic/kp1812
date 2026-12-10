@@ -13,7 +13,10 @@ about Kotlin/Native or Wasm. The Kotlin Toolchain has no test runner for js or
 wasmWasi and its tvOS simulator run aborts, so CI runs the suites on `jvm`,
 `wasmJs`, `linuxX64`, `macosArm64`, `iosSimulatorArm64` and `mingwX64`, plus the
 relabeled Catalyst binaries. The visionOS run and the XCFramework build happen in the
-merge queue and on `main`, not on pull requests.
+merge queue, not on pull requests. A pull request that changes only docs, the
+changelog or a workflow other than `ci.yml` skips the macOS and Windows jobs, and
+`main` reruns them only for a commit the merge queue did not test;
+`scripts/ci-scope.sh` has the rules.
 
 ## Environment
 
