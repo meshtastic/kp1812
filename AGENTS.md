@@ -35,7 +35,7 @@ than against goldens this project generated for itself.
   Package Manager (SwiftPM), and `apple-retag.sh`, which relabels the iOS
   binaries as Mac Catalyst and visionOS for that XCFramework and for CI.
 - `plugins/` holds Toolchain plugins vendored from
-  [meshtastic/toolchain-plugins](https://github.com/meshtastic/toolchain-plugins):
+  [meshtastic/kmp-toolchain](https://github.com/meshtastic/kmp-toolchain):
   `abi`, `lint` (ktlint, license headers, Native-safe test names), `kover`,
   `dokka` and `detekt`. Change them there, then re-run
   `scripts/sync-toolchain-plugins.sh <ref> abi detekt dokka kover lint`; CI's
