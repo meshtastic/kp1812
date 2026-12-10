@@ -16,7 +16,7 @@ relabeled Catalyst binaries. The visionOS run and the XCFramework build happen i
 merge queue, not on pull requests. A pull request that changes only docs, the
 changelog or a workflow other than `ci.yml` skips the macOS and Windows jobs, and
 `main` reruns them only for a commit the merge queue did not test;
-`scripts/ci-scope.sh` has the rules.
+meshtastic/.github's `actions/ci-scope` has the rules.
 
 ## Environment
 

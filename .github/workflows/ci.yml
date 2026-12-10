@@ -97,8 +97,8 @@ jobs:
           fail_ci_if_error: false
           token: ${{ secrets.CODECOV_TOKEN }}
 
-  # Decides whether the macOS and Windows jobs run; scripts/ci-scope.sh has the rules. The merge queue always runs
-  # them, and a failed scope job runs them rather than skip them.
+  # Decides whether the macOS and Windows jobs run; meshtastic/.github's ci-scope action has the rules. The merge queue
+  # always runs them, and a failed scope job runs them rather than skip them.
   scope:
     name: CI scope
     runs-on: ubuntu-latest
@@ -107,23 +107,18 @@ jobs:
       contents: read
       checks: read
     outputs:
-      native: ${{ steps.scope.outputs.native }}
+      native: ${{ steps.scope.outputs.run }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Decide
         id: scope
-        env:
-          EVENT: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          GH_TOKEN: ${{ github.token }}
-          CHECKS: |
+        uses: meshtastic/.github/actions/ci-scope@cb98a231270047009090fbab2cadc6877ccd7d04 # ci-scope
+        with:
+          checks: |
             Tests and ABI check (macOS)
             Tests (Windows: mingwX64)
-        run: |
-          if [ -n "$BASE" ]; then git fetch --quiet --depth=1 origin "$BASE" || true; fi
-          scripts/ci-scope.sh "$EVENT" "$GITHUB_REF" "$BASE" >> "$GITHUB_OUTPUT"
 
   # Also runs the klib ABI check, which covers the 12 non-JVM targets and needs the Apple klibs only macOS builds.
   # release.yml requires this job green on the commit it releases.
