@@ -6,6 +6,13 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.2.2] - 2026-12-13
+
+### Changed
+
+- A release notifies klibs.io, so each new version is listed there without waiting for its
+  Maven Central scan.
+
 ## [0.2.1] - 2026-12-10
 
 ### Changed
@@ -51,7 +58,8 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 - Swift Package Manager: each release attaches a static `Kp1812.xcframework.zip`
   (iOS 15, macOS 12, tvOS 15) and the `Package.swift` naming it.
 
-[Unreleased]: https://github.com/meshtastic/kp1812/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/meshtastic/kp1812/compare/v0.2.2...HEAD
+[0.2.2]: https://github.com/meshtastic/kp1812/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/meshtastic/kp1812/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/meshtastic/kp1812/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/meshtastic/kp1812/commits/v0.1.0
