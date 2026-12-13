@@ -64,7 +64,7 @@ action, which a maintainer can also run from a shell.
 7. The wasm artifacts are staged as `kp1812-wasm-js` and `kp1812-wasm-wasi`
    (`wasm-ids`). Toolchains before 0.15.0 stage
    `kp1812-wasmjs` and `kp1812-wasmwasi`, which the gate refuses.
-8. The Central bundle (`./kotlin task :kp1812:prepareMavenCentralBundle`) holds
+8. The Central bundle (`./kotlin package --format=maven-central-bundle -m kp1812`) holds
    exactly the staged files, byte for byte apart from signatures and checksums
    (`bundle`), so the attested files are the uploaded ones.
 
