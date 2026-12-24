@@ -1,7 +1,7 @@
 # AGENTS.md
 
 Guidance for AI coding agents and maintainers working in this repo. `CLAUDE.md`
-and `GEMINI.md` point here.
+imports this file and `GEMINI.md` points here.
 
 ## First read
 
